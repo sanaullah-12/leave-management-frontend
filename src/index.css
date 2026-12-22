@@ -1,5 +1,8 @@
 /* Tokens first: every file after this one resolves its colours from it. */
 @import "./styles/tokens.css";
+@import "./styles/glass.css";
+@import "./styles/deck.css";
+@import "./styles/theme-variants.css";
 @import "./styles/design-system.css";
 @import "./styles/mobile-app.css";
 @tailwind base;
@@ -7,11 +10,24 @@
 @tailwind utilities;
 
 @layer base {
+  /* Browser autofill paints its own opaque, square background on the input
+     element, which covers the rounded pill shell drawn behind it. Delay that
+     background and text-colour change indefinitely so every field keeps its
+     own look (the login pill and the sidebar search alike). */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active {
+    transition: background-color 600000s ease-in-out 0s,
+      color 600000s ease-in-out 0s;
+    border-radius: 9999px;
+  }
+
   html {
-    font-family: "Geist", ui-sans-serif, system-ui, -apple-system,
+    font-family: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system,
       BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    /* Contextual alternates + tabular figures make numbers/tables align cleanly */
-    font-feature-settings: "cv01", "ss01";
+    /* Inter's single-storey a and open digits read cleaner in dense tables. */
+    font-feature-settings: "cv11", "ss01";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -22,7 +38,7 @@
     background-color: var(--surface-base);
     color: var(--text-primary);
     min-height: 100vh;
-    /* Body Text - Geist Regular 15px */
+    /* Body Text - Inter Regular 15px */
     font-size: 0.9375rem;
     line-height: 1.6;
     letter-spacing: -0.006em;
@@ -75,37 +91,46 @@
      `dark:border-gray-700` IS the hairline, and every opacity variant
      of them works without being enumerated.
      ============================================================ */
+  /* The ground every page sits on (see "Canvas" in styles/tokens.css): a
+     calm, nearly flat surface with one faint light at the top, so cards read
+     by their own edges and shadows rather than against a busy backdrop. Fixed,
+     so content scrolls over it. */
   body::before {
     content: "";
     position: fixed;
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background-color: var(--surface-base);
+    background-color: var(--canvas-base);
     background-image:
-      radial-gradient(58rem 48rem at 92% -8%, rgb(var(--brand-400) / 0.07), transparent 62%),
-      radial-gradient(48rem 42rem at -8% 108%, rgb(var(--brand-500) / 0.05), transparent 58%);
+      radial-gradient(60rem 30rem at 35% -12%, var(--canvas-glow-a), transparent 70%),
+      radial-gradient(40rem 26rem at 100% 0%, var(--canvas-glow-b), transparent 70%);
     transition: background-color 0.4s ease;
-  }
-
-  /* Both glows are pulled back hard for dark mode. They are set against the
-     ground, and the ground dropped from #191c24 to #0b0b0d - the same alpha
-     that read as a faint warmth on the old grey reads as orange paint behind
-     every card on this one. */
-  html.dark body::before {
-    background-image:
-      radial-gradient(58rem 50rem at 90% -8%, rgb(var(--brand-500) / 0.05), transparent 62%),
-      radial-gradient(50rem 44rem at -8% 108%, rgb(var(--brand-600) / 0.035), transparent 60%);
   }
 
   /* ============================= */
   /* Heading hierarchy defaults */
   /* Unstyled headings inherit a premium, tightened scale */
   /* ============================= */
+  /* One family, Inter, for headings and body. Headings are bold and tight. */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  .text-display,
+  .text-page-heading,
+  .text-section-heading,
+  .text-card-title {
+    font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.025em;
+  }
+
   h1 {
     font-size: 2rem; /* Page Heading - 32px Bold */
     line-height: 1.15;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.035em;
     font-weight: 700;
   }
 
@@ -188,7 +213,7 @@
 
 @layer components {
   /* ============================= */
-  /* Typography Scale - Geist */
+  /* Typography Scale - Inter throughout */
   /* Semantic, reusable text roles */
   /* ============================= */
   .text-display {
@@ -398,10 +423,10 @@
 .hrms-gradient {
   background-image: linear-gradient(
     90deg,
+    #1d4ed8,
+    #38bdf8,
     #60a5fa,
-    #34d399,
-    #a78bfa,
-    #60a5fa
+    #1d4ed8
   );
   background-size: 200% auto;
   -webkit-background-clip: text;
@@ -555,4 +580,29 @@
 .attendance-dashboard .card h3,
 .attendance-dashboard .surface-card h3 {
   letter-spacing: -0.01em;
+}
+
+/* Theme change: the new look is revealed as a growing circle over the old
+   one (the clip-path animation is run from ThemeContext, which knows where
+   the click was). Both snapshots hold still and never blend. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* The same change where view transitions are not supported: colours fade. */
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition:
+    background-color 0.4s ease,
+    border-color 0.4s ease,
+    color 0.4s ease,
+    fill 0.4s ease,
+    stroke 0.4s ease !important;
 }

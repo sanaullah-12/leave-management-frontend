@@ -1,0 +1,643 @@
+/* ==========================================================================
+   DASHBOARD DECK
+
+   The dashboard is a grid of cards on a calm ground. Most cards are plain:
+   white in light mode, raised ink in dark mode. Four tones carry emphasis,
+   and each is used at most once per screen so the eye has somewhere to land:
+
+     ink     the charcoal card that holds today (or your balance)
+     tint    the soft teal card that holds the trend chart
+     accent  the solid teal card that holds the next day off
+     band  the tinted strip the floating stat cards sit on
+
+   Numbers and titles are Plus Jakarta Sans (`font-display`); reading text is
+   Inter. Radii are large (28px cards, 20px floats, pills for controls) and
+   shadows are long, soft and tinted with charcoal rather than black.
+   ========================================================================== */
+
+:root {
+  --deck-card: #ffffff;
+  --deck-edge: rgb(var(--charcoal-900) / 0.07);
+  --deck-shadow:
+    0 1px 2px rgb(var(--charcoal-900) / 0.05),
+    0 18px 40px -26px rgb(var(--charcoal-900) / 0.24);
+  --deck-shadow-hover:
+    0 1px 2px rgb(var(--charcoal-900) / 0.06),
+    0 26px 48px -24px rgb(var(--charcoal-900) / 0.3);
+  --deck-well: rgb(var(--charcoal-900) / 0.035);
+  --deck-line: rgb(var(--charcoal-900) / 0.08);
+  --deck-hatch: rgb(var(--brand-400) / 0.4);
+
+  --deck-ink:
+    radial-gradient(
+      110% 70% at 100% 0%,
+      rgb(var(--brand-500) / 0.3),
+      transparent 60%
+    ),
+    linear-gradient(160deg, #2c3b42 0%, #1e2a2f 55%, #172125 100%);
+  --deck-ink-shadow: 0 28px 52px -28px rgb(var(--charcoal-900) / 0.7);
+
+  --deck-tint: linear-gradient(
+    155deg,
+    rgb(var(--brand-100) / 0.85) 0%,
+    rgb(var(--brand-25)) 100%
+  );
+
+  --deck-accent:
+    radial-gradient(
+      90% 70% at 100% 0%,
+      rgb(var(--brand-400) / 0.4),
+      transparent 65%
+    ),
+    linear-gradient(
+      150deg,
+      rgb(var(--brand-700)) 0%,
+      rgb(var(--brand-900)) 100%
+    );
+  --deck-accent-shadow: 0 26px 48px -26px rgb(var(--brand-800) / 0.75);
+
+  --deck-band: linear-gradient(
+    115deg,
+    rgb(var(--brand-100) / 0.75) 0%,
+    rgb(var(--brand-50)) 100%
+  );
+  --deck-float-shadow:
+    0 1px 2px rgb(var(--charcoal-900) / 0.05),
+    0 20px 34px -22px rgb(var(--charcoal-900) / 0.35);
+}
+
+html.dark {
+  --deck-card: rgb(var(--gray-800));
+  --deck-edge: rgb(255 255 255 / 0.06);
+  --deck-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.035), 0 22px 44px -28px rgb(0 0 0 / 0.8);
+  --deck-shadow-hover:
+    inset 0 1px 0 rgb(255 255 255 / 0.05), 0 28px 52px -26px rgb(0 0 0 / 0.9);
+  --deck-well: rgb(255 255 255 / 0.04);
+  --deck-line: rgb(255 255 255 / 0.07);
+  --deck-hatch: rgb(255 255 255 / 0.13);
+
+  --deck-ink:
+    radial-gradient(
+      110% 70% at 100% 0%,
+      rgb(var(--brand-500) / 0.22),
+      transparent 60%
+    ),
+    linear-gradient(160deg, #23383b 0%, #192a2e 55%, #142024 100%);
+  --deck-ink-shadow: 0 28px 52px -28px rgb(0 0 0 / 0.9);
+
+  --deck-tint: linear-gradient(
+    155deg,
+    rgb(var(--brand-500) / 0.16) 0%,
+    rgb(var(--brand-500) / 0.04) 100%
+  );
+
+  --deck-accent-shadow: 0 26px 48px -26px rgb(0 0 0 / 0.9);
+
+  --deck-band: linear-gradient(
+    115deg,
+    rgb(var(--brand-500) / 0.12) 0%,
+    rgb(var(--brand-500) / 0.04) 100%
+  );
+  --deck-float-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05), 0 20px 34px -22px rgb(0 0 0 / 0.85);
+}
+
+/* -------------------------------------------------------------------------
+   Cards
+   ------------------------------------------------------------------------- */
+
+.deck-card {
+  position: relative;
+  border-radius: 28px;
+  background: var(--deck-card);
+  border: 1px solid var(--deck-edge);
+  box-shadow: var(--deck-shadow);
+  padding: 22px;
+}
+
+@media (min-width: 640px) {
+  .deck-card {
+    padding: 26px 28px;
+  }
+}
+
+.deck-card--ink {
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff;
+  background: var(--deck-ink);
+  border-color: rgb(255 255 255 / 0.08);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    var(--deck-ink-shadow);
+}
+
+.deck-card--tint {
+  background-color: var(--deck-card);
+  background-image: var(--deck-tint);
+  border-color: rgb(var(--charcoal-900) / 0.03);
+}
+
+html.dark .deck-card--tint {
+  border-color: rgb(255 255 255 / 0.06);
+}
+
+.deck-card--accent {
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff;
+  background: var(--deck-accent);
+  border-color: rgb(255 255 255 / 0.14);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    var(--deck-accent-shadow);
+}
+
+/* In light mode the feature cards (today, balance, next day off) are light
+   too, so no dark block sits in a light page: the ink card is a plain white
+   card and the accent card a soft teal wash. Their charcoal and teal looks
+   above are the dark-mode versions. The markup carries light text colours
+   with dark: variants to match. */
+html:not(.dark) .deck-card--ink,
+html:not(.dark) .deck-card--accent {
+  color: inherit;
+  background: var(--deck-card);
+  border-color: var(--deck-edge);
+  box-shadow: var(--deck-shadow);
+}
+
+html:not(.dark) .deck-card--accent {
+  background: linear-gradient(
+    160deg,
+    rgb(var(--brand-100)) 0%,
+    rgb(var(--brand-50)) 55%,
+    #ffffff 100%
+  );
+  border-color: rgb(var(--brand-200) / 0.7);
+}
+
+/* A card that is itself a link lifts a little on hover. */
+.deck-lift {
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.deck-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--deck-shadow-hover);
+}
+
+.deck-lift:focus-visible,
+.deck-focus:focus-visible {
+  outline: 2px solid rgb(var(--brand-500));
+  outline-offset: 3px;
+}
+
+/* -------------------------------------------------------------------------
+   The band and the cards that float on it
+   ------------------------------------------------------------------------- */
+
+.deck-band {
+  position: relative;
+  border-radius: 28px;
+  background: var(--deck-band);
+  border: 1px solid var(--deck-edge);
+  padding: 22px;
+}
+
+@media (min-width: 640px) {
+  .deck-band {
+    padding: 28px;
+  }
+}
+
+.deck-float {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  background: var(--deck-card);
+  border: 1px solid var(--deck-edge);
+  box-shadow: var(--deck-float-shadow);
+  padding: 30px 18px 18px;
+  text-align: left;
+}
+
+/* The coloured tile that sits on the top edge of a float, half in and half
+   out, so each figure has a mark that can be found without reading. */
+.deck-badge {
+  position: absolute;
+  top: -17px;
+  left: 18px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  color: #fff;
+  box-shadow:
+    0 0 0 4px var(--deck-card),
+    0 10px 18px -8px rgb(var(--charcoal-900) / 0.45);
+}
+
+.deck-badge svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* -------------------------------------------------------------------------
+   Type
+   ------------------------------------------------------------------------- */
+
+.deck-title {
+  font-family:
+    "Plus Jakarta Sans Variable", "Inter Variable", ui-sans-serif, system-ui,
+    sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.deck-overline {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.deck-figure {
+  font-family:
+    "Plus Jakarta Sans Variable", "Inter Variable", ui-sans-serif, system-ui,
+    sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* -------------------------------------------------------------------------
+   Controls
+   ------------------------------------------------------------------------- */
+
+/* Underlined text tabs, used to switch what a chart is showing. */
+.deck-tab {
+  position: relative;
+  padding: 4px 0 10px;
+  font-family:
+    "Plus Jakarta Sans Variable", "Inter Variable", ui-sans-serif, system-ui,
+    sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: rgb(var(--gray-400));
+  transition: color 0.2s ease;
+}
+
+.deck-tab:hover {
+  color: rgb(var(--gray-600));
+}
+
+html.dark .deck-tab:hover {
+  color: rgb(var(--gray-200));
+}
+
+.deck-tab[aria-selected="true"] {
+  color: rgb(var(--gray-900));
+}
+
+html.dark .deck-tab[aria-selected="true"] {
+  color: #fff;
+}
+
+.deck-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 22px;
+  height: 3px;
+  border-radius: 3px;
+  background: rgb(var(--brand-600));
+}
+
+html.dark .deck-tab[aria-selected="true"]::after {
+  background: rgb(var(--brand-300));
+}
+
+/* A small dark pill switch: two or three choices, one selected. */
+.deck-pills {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgb(var(--charcoal-900) / 0.06);
+}
+
+html.dark .deck-pills {
+  background: rgb(255 255 255 / 0.06);
+}
+
+.deck-pills button {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgb(var(--gray-500));
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.deck-pills button[aria-pressed="true"] {
+  background: rgb(var(--charcoal-900));
+  color: #fff;
+}
+
+html.dark .deck-pills button {
+  color: rgb(var(--gray-300));
+}
+
+html.dark .deck-pills button[aria-pressed="true"] {
+  background: #fff;
+  color: rgb(var(--charcoal-900));
+}
+
+/* A round icon button, for "open" and "next" affordances on feature cards. */
+.deck-round {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 999px;
+  background: rgb(var(--charcoal-900));
+  color: #fff;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.dark .deck-round {
+  background: #fff;
+  color: rgb(var(--charcoal-900));
+}
+
+.deck-round svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* -------------------------------------------------------------------------
+   Fills
+   ------------------------------------------------------------------------- */
+
+/* Diagonal hatching: the part of a bar or gauge that has not happened yet. */
+.deck-hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--deck-hatch) 0 2px,
+    transparent 2px 7px
+  );
+}
+
+.deck-well {
+  background: var(--deck-well);
+}
+
+.deck-divide > * + * {
+  border-top: 1px solid var(--deck-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-lift,
+  .deck-lift:hover,
+  .deck-round {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   Entrance (DeckGrid)
+
+   Each card arrives first as an empty, blurred shell, in reading order; then
+   the pieces inside it come into focus one after another - heading, figure,
+   the rest. --cell-i is the card's place in the grid (custom properties
+   inherit, so the contents read their card's number); --child-d staggers the
+   pieces within a card.
+
+   After the opening sequence the grid carries .deck-live instead: anything
+   that arrives later (data after a slow load, a new range) still comes into
+   focus, just without waiting on the sequence's delays.
+   ------------------------------------------------------------------------- */
+
+@keyframes deck-shell-in {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.96);
+    filter: blur(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes deck-content-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+.deck-card > :nth-child(2) {
+  --child-d: 110ms;
+}
+.deck-card > :nth-child(3) {
+  --child-d: 220ms;
+}
+.deck-card > :nth-child(4) {
+  --child-d: 330ms;
+}
+.deck-card > :nth-child(n + 5) {
+  --child-d: 440ms;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .deck-intro > * {
+    animation: deck-shell-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--cell-i, 0) * 120ms);
+  }
+
+  .deck-intro .deck-card > *,
+  .deck-live .deck-card > * {
+    animation: deck-content-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .deck-intro .deck-card > * {
+    animation-delay: calc(
+      var(--cell-i, 0) * 120ms + 420ms + var(--child-d, 0ms)
+    );
+  }
+
+  .deck-live .deck-card > * {
+    animation-delay: var(--child-d, 0ms);
+  }
+}
+
+/* -------------------------------------------------------------------------
+   Loading placeholder: a soft highlight sweeping left to right.
+   ------------------------------------------------------------------------- */
+
+.deck-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.deck-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(255 255 255 / 0.6) 50%,
+    transparent 100%
+  );
+  animation: deck-sweep 1.4s ease-in-out infinite;
+}
+
+html.dark .deck-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(255 255 255 / 0.08) 50%,
+    transparent 100%
+  );
+}
+
+@keyframes deck-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-shimmer::after {
+    animation: none;
+    display: none;
+  }
+}
+
+/* A label that pops in above a bar once the bar has grown. */
+@keyframes deck-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .deck-pop {
+    animation: deck-pop 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   Card hover: a spotlight edge
+
+   Under the pointer a card's edge lights up in the brand colour where the
+   pointer is, and the light follows it round the card. The card does not
+   move and nothing sweeps across its content: only the edge and the shadow
+   change. The pointer position comes from lib/cardSpotlight.ts as --mx/--my;
+   without it the light sits at the top centre.
+
+   Cards from the older surface set get the quiet half of this: the edge
+   takes a tint and the shadow deepens.
+   ------------------------------------------------------------------------- */
+
+@media (hover: hover) {
+  .deck-card {
+    transition:
+      box-shadow 0.3s ease,
+      border-color 0.3s ease;
+  }
+
+  .deck-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    padding: 2px;
+    pointer-events: none;
+    background: radial-gradient(
+      300px circle at var(--mx, 50%) var(--my, 0%),
+      rgb(var(--brand-500)),
+      rgb(var(--brand-400) / 0.45) 40%,
+      transparent 72%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+
+  .deck-card:hover::before {
+    opacity: 1;
+  }
+
+  .deck-card:hover {
+    border-color: rgb(var(--brand-500) / 0.18);
+    box-shadow: var(--deck-shadow-hover);
+  }
+
+  html.dark .deck-card::before {
+    background: radial-gradient(
+      300px circle at var(--mx, 50%) var(--my, 0%),
+      rgb(var(--brand-300)),
+      rgb(var(--brand-400) / 0.35) 40%,
+      transparent 72%
+    );
+  }
+
+  .glass-card,
+  .surface-card,
+  .card-elevated,
+  .glass-hover,
+  .surface-card-interactive {
+    transition:
+      box-shadow 0.3s ease,
+      border-color 0.3s ease;
+  }
+
+  .glass-card:hover,
+  .surface-card:hover,
+  .card-elevated:hover,
+  .glass-hover:hover,
+  .surface-card-interactive:hover {
+    border-color: rgb(var(--brand-500) / 0.35);
+    box-shadow:
+      0 0 0 3px rgb(var(--brand-500) / 0.07),
+      var(--deck-shadow-hover);
+  }
+}

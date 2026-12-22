@@ -27,6 +27,7 @@ import {
 import { showErrorToast, showSuccessToast } from "../../utils/toastHelpers";
 import api from "../../services/api";
 import type { VoiceReply, VoiceStatus } from "../../types/employeeVoice";
+import { apiErrorMessage } from "../../utils/apiError";
 
 interface Props {
   voiceId: string | null;
@@ -141,7 +142,7 @@ const VoiceDetailDrawer: React.FC<Props> = ({ voiceId, open, onClose }) => {
     replyM.mutate(replyText.trim(), {
       onSuccess: () => setReplyText(""),
       onError: (e: any) =>
-        showErrorToast(e?.response?.data?.message || "Failed to send reply"),
+        showErrorToast(apiErrorMessage(e, "Failed to send reply")),
     });
   };
 
@@ -151,7 +152,7 @@ const VoiceDetailDrawer: React.FC<Props> = ({ voiceId, open, onClose }) => {
       onSuccess: () =>
         showSuccessToast(`Status set to ${STATUS_META[status].label}`),
       onError: (e: any) =>
-        showErrorToast(e?.response?.data?.message || "Failed to update status"),
+        showErrorToast(apiErrorMessage(e, "Failed to update status")),
     });
   };
 
@@ -164,7 +165,7 @@ const VoiceDetailDrawer: React.FC<Props> = ({ voiceId, open, onClose }) => {
         onClose();
       },
       onError: (e: any) =>
-        showErrorToast(e?.response?.data?.message || "Failed to delete"),
+        showErrorToast(apiErrorMessage(e, "Failed to delete")),
     });
   };
 

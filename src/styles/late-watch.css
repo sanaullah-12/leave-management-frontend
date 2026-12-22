@@ -1,0 +1,34 @@
+/* ==========================================================================
+   LATE WATCH
+
+   The late arrivals page is built on the dashboard deck, with one extra
+   language on top: warning signage. A beacon and a meter carry the level
+   colour, and the level colour is the only thing that changes with
+   how bad the range is. Every motion here stops under reduced motion.
+   ========================================================================== */
+
+/* A light that blinks: the level badge and the meter tip. */
+.lw-blink {
+  animation: lw-blink 1.4s ease-in-out infinite;
+}
+
+@keyframes lw-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* The hatched gap between when someone was due and when they arrived. */
+.lw-gap {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--lw-ink) 0 3px,
+    color-mix(in srgb, var(--lw-ink) 35%, transparent) 3px 6px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lw-blink {
+    animation: none;
+  }
+}

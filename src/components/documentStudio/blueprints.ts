@@ -764,7 +764,7 @@ const acknowledgementBlock = (bp: TemplateBlueprint) =>
 
 /**
  * Assemble a blueprint into the template body. The order of blocks is what
- * gives every Nexora document the same rhythm: reference and date, title,
+ * gives every Stafhive document the same rhythm: reference and date, title,
  * who it is for, what it says, who signed it.
  */
 export function buildTemplateContent(bp: TemplateBlueprint): string {

@@ -54,6 +54,13 @@ interface Props {
 
   /* ---- the figures ---- */
   kpis: DashboardKpi[];
+  /** Admin only: today as the hive, replacing the KPI row. */
+  hive?: React.ReactNode;
+  /** The shared Charts and Activity screens; they stack on a phone. */
+  chartsPanel?: React.ReactNode;
+  activityPanel?: React.ReactNode;
+  hiveFilter?: string | null;
+  onHiveFilter?: (status: string | null) => void;
   gauges: DashboardGauge[];
   trend: TrendPoint[];
   types: TypePoint[];
@@ -99,6 +106,11 @@ const MobileDashboard: React.FC<Props> = ({
   today,
   primaryAction,
   kpis,
+  hive,
+  chartsPanel,
+  activityPanel,
+  hiveFilter,
+  onHiveFilter,
   gauges,
   trend,
   types,
@@ -132,11 +144,10 @@ const MobileDashboard: React.FC<Props> = ({
           day, and two lines of it is a fifth of a phone screen spent saying
           nothing the figures below do not say better. */}
       <SectionHeader
-        variant="dashboard"
         eyebrow={eyebrow}
         title={greeting}
         badge={
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-medium text-white ring-1 ring-inset ring-white/25">
+          <span className="sh-chip">
             <CalendarDaysIcon className="h-3.5 w-3.5" />
             {today}
           </span>
@@ -162,7 +173,7 @@ const MobileDashboard: React.FC<Props> = ({
           are on does not scroll away from the screen it is labelling. The
           negative margin lets the blurred ground run to both edges while the
           buttons keep the page's gutter. */}
-      <div className="sticky top-[calc(var(--app-bar-h)+var(--safe-top))] z-20 -mx-[max(0.75rem,var(--safe-left))] mb-3 mt-3 bg-white/80 px-[max(0.75rem,var(--safe-left))] py-2 backdrop-blur-xl dark:bg-gray-900/70">
+      <div className="glass-bar sticky top-[calc(var(--app-bar-h)+var(--safe-top))] z-20 -mx-[max(0.75rem,var(--safe-left))] mb-4 mt-2 px-[max(0.75rem,var(--safe-left))] pt-2">
         {/* One well holding three tabs, not three buttons in a row: the three
             are one choice, and a border around each says they are three. The
             selected pill is a single element that travels between them, so the
@@ -171,6 +182,8 @@ const MobileDashboard: React.FC<Props> = ({
           value={tab}
           onChange={onTabChange}
           ariaLabel="Dashboard screens"
+          variant="line"
+          stretch
           options={tabs.map((key) => ({ value: key, label: tabLabels[key] }))}
         />
       </div>
@@ -178,52 +191,57 @@ const MobileDashboard: React.FC<Props> = ({
       {/* The panel travels from the side the new tab sits on, which keeps the
           strip above reading as a horizontal axis. */}
       <MorphTabPanels value={tab} order={tabs}>
-      {tab === "overview" && (
-        <MobileOverviewTab
-          kpis={kpis}
-          role={role}
-          onOpenAttendance={onOpenAttendance}
-        />
-      )}
+        {tab === "overview" && (
+          <MobileOverviewTab
+            kpis={kpis}
+            hive={hive}
+            hiveFilter={hiveFilter}
+            onHiveFilter={onHiveFilter}
+            role={role}
+            onOpenAttendance={onOpenAttendance}
+          />
+        )}
 
-      {tab === "charts" && (
-        <div className="space-y-3">
-        <MobileChartsTab
-          trend={trend}
-          types={types}
-          miniStats={miniStats}
-          trendCaption={trendCaption}
-          typesCaption={typesCaption}
-          typesUnit={typesUnit}
-          accent={accent}
-          accentSoft={accentSoft}
-          isDark={isDark}
-        />
-        <MobileReadings
-          role={role}
-          employeeId={employeeId}
-          gauges={gauges}
-          accent={accent}
-          accentSoft={accentSoft}
-        />
-        </div>
-      )}
+        {tab === "charts" && chartsPanel}
+        {tab === "charts" && !chartsPanel && (
+          <div className="space-y-3">
+            <MobileChartsTab
+              trend={trend}
+              types={types}
+              miniStats={miniStats}
+              trendCaption={trendCaption}
+              typesCaption={typesCaption}
+              typesUnit={typesUnit}
+              accent={accent}
+              accentSoft={accentSoft}
+              isDark={isDark}
+            />
+            <MobileReadings
+              role={role}
+              employeeId={employeeId}
+              gauges={gauges}
+              accent={accent}
+              accentSoft={accentSoft}
+            />
+          </div>
+        )}
 
-      {tab === "activity" && (
-        <MobileActivityTab
-          recent={recent}
-          recentLoading={recentLoading}
-          holidays={holidays}
-          team={team}
-          isAdmin={isAdmin}
-          statusLabel={statusLabel}
-          availabilityLabel={availabilityLabel}
-          onOpenLeaves={onOpenLeaves}
-          onOpenCalendar={onOpenCalendar}
-          onOpenEmployee={onOpenEmployee}
-          labels={listLabels}
-        />
-      )}
+        {tab === "activity" && activityPanel}
+        {tab === "activity" && !activityPanel && (
+          <MobileActivityTab
+            recent={recent}
+            recentLoading={recentLoading}
+            holidays={holidays}
+            team={team}
+            isAdmin={isAdmin}
+            statusLabel={statusLabel}
+            availabilityLabel={availabilityLabel}
+            onOpenLeaves={onOpenLeaves}
+            onOpenCalendar={onOpenCalendar}
+            onOpenEmployee={onOpenEmployee}
+            labels={listLabels}
+          />
+        )}
       </MorphTabPanels>
     </div>
   );

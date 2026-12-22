@@ -23,7 +23,8 @@ export default {
     extend: {
       fontFamily: {
         sans: [
-          "Geist",
+          "Inter Variable",
+          "Inter",
           "ui-sans-serif",
           "system-ui",
           "-apple-system",
@@ -34,8 +35,16 @@ export default {
           "Arial",
           "sans-serif",
         ],
+        /* Headings and headline figures. `font-display` on anything that
+           should read as a title. */
+        display: [
+          "Plus Jakarta Sans Variable",
+          "Inter Variable",
+          "ui-sans-serif",
+          "system-ui",
+          "sans-serif",
+        ],
         mono: [
-          "Geist Mono",
           "ui-monospace",
           "SFMono-Regular",
           "Menlo",
@@ -85,6 +94,10 @@ export default {
            wash, which is the quieter result anyway. */
         violet: varScale("brand"),
         purple: varScale("brand"),
+        /* Indigo too, so no second blue-violet competes with the brand.
+           Orange folds into the warning amber. */
+        indigo: varScale("brand"),
+        orange: varScale("warning"),
 
         /* --- status ------------------------------------------------------
            Three hues, six names. `green`/`emerald`, `amber`/`yellow` and
@@ -102,6 +115,9 @@ export default {
         danger: varScale("danger"),
         red: varScale("danger"),
         rose: varScale("danger"),
+
+        /* The palette's info blue: announcements and days on leave. */
+        info: varScale("info"),
       },
 
       /* Semantic aliases for the surface ladder, so new code can write

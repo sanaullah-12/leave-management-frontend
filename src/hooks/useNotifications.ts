@@ -103,6 +103,8 @@ export function useNotifications(options?: { limit?: number; pollMs?: number }) 
     notifications,
     unreadCount,
     isLoading: query.isLoading,
+    /** True once the list has loaded at least once. */
+    isLoaded: query.isSuccess,
     refetch: query.refetch,
     markRead: (id: string) => markReadMutation.mutate(id),
     markAllRead: () => markAllReadMutation.mutate(),

@@ -1,5 +1,5 @@
 /**
- * Nexora Assistant - mount point.
+ * Stafhive Assistant - mount point.
  *
  * The single component the app renders. It wires the launcher state to the two
  * surfaces and stays out of the way everywhere the assistant does not belong.

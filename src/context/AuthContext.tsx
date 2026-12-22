@@ -5,6 +5,7 @@ import { detachOnLogout } from '../services/pushNotifications';
 import { useQueryClient } from '@tanstack/react-query';
 import { clearAttendanceCache } from '../lib/attendanceCache';
 import { getAccessToken, setTokens, clearTokens } from '../services/tokenStore';
+import { apiErrorMessage } from "../utils/apiError";
 
 // Inline type definitions
 interface User {
@@ -170,7 +171,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
     } catch (error: any) {
       dispatch({ type: 'SET_LOADING', payload: false });
-      throw new Error(error.response?.data?.message || 'Login failed');
+      throw new Error(apiErrorMessage(error, 'Login failed'));
     }
   };
 
@@ -191,7 +192,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
     } catch (error: any) {
       dispatch({ type: 'SET_LOADING', payload: false });
-      throw new Error(error.response?.data?.message || 'Registration failed');
+      throw new Error(apiErrorMessage(error, 'Registration failed'));
     }
   };
 

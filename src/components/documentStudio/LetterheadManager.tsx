@@ -392,21 +392,21 @@ const LetterheadManager: React.FC<Props> = ({
                 label="Company name"
                 value={company.name}
                 onChange={(v) => onCompanyChange({ name: v })}
-                placeholder="Nexora Technologies"
+                placeholder="Stafhive Technologies"
                 wide
               />
               <Field
                 label="Registered / legal name"
                 value={company.legalName}
                 onChange={(v) => onCompanyChange({ legalName: v })}
-                placeholder="Nexora Technologies (Private) Limited"
+                placeholder="Stafhive Technologies (Private) Limited"
                 wide
               />
               <Field
                 label="Tagline"
                 value={company.tagline}
                 onChange={(v) => onCompanyChange({ tagline: v })}
-                placeholder="The HRMS System"
+                placeholder="HR Management System"
                 wide
               />
               <Field

@@ -4,7 +4,7 @@ import AppLogo from "../AppLogo";
 import { CountUp, EASE } from "./primitives";
 
 /* ============================================================
-   Animated product preview - a living Nexora dashboard.
+   Animated product preview - a living Stafhive dashboard.
    Not a static screenshot: KPIs count up, a leave request
    slides in and gets approved, a realtime toast arrives, and
    the mini analytics chart breathes. Reused in the hero and
@@ -43,8 +43,8 @@ const Ring: React.FC<{ value: number }> = ({ value }) => {
       />
       <defs>
         <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#3E5BF6" />
-          <stop offset="100%" stopColor="#2FC98D" />
+          <stop offset="0%" stopColor="#1D4ED8" />
+          <stop offset="100%" stopColor="#38BDF8" />
         </linearGradient>
       </defs>
     </svg>
@@ -95,7 +95,7 @@ const ProductPreview: React.FC<{ className?: string }> = ({ className = "" }) =>
           </div>
           <div className="mx-auto flex items-center gap-2 rounded-md bg-gray-100 px-3 py-1 text-caption text-gray-400 dark:bg-white/5">
             <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2a10 10 0 100 20 10 10 0 000-20z"/><path d="M2 12h20M12 2a15 15 0 010 20 15 15 0 010-20z"/></svg>
-            app.nexora.io/dashboard
+            app.stafhive.com/dashboard
           </div>
         </div>
 
@@ -104,7 +104,7 @@ const ProductPreview: React.FC<{ className?: string }> = ({ className = "" }) =>
           <div className="hidden w-[168px] shrink-0 flex-col gap-1 border-r border-gray-100 p-3 dark:border-white/[0.06] sm:flex">
             <div className="mb-3 flex items-center gap-2 px-1">
               <AppLogo size={22} />
-              <span className="text-card-title text-gray-900 dark:text-white">Nexora</span>
+              <span className="text-card-title text-gray-900 dark:text-white">Stafhive</span>
             </div>
             {[
               { l: "Dashboard", a: true },

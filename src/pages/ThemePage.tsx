@@ -1,6 +1,5 @@
 import React from "react";
 import SectionHeader from "../components/ui/SectionHeader";
-import { sectionIllustration } from "../components/ui/illustrations";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { LanguageIcon } from "@heroicons/react/24/outline";
@@ -29,11 +28,9 @@ const ThemePage: React.FC = () => {
           mode changes. */}
       <motion.div variants={staggerItem}>
         <SectionHeader
-          variant="settings"
           eyebrow="Preferences"
           title="Customize"
           description="Choose how your workspace looks and which language it speaks."
-          illustration={sectionIllustration("settings")}
         />
       </motion.div>
 

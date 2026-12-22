@@ -8,6 +8,7 @@ import {
   type TimeChangeRequest,
 } from "../../hooks/useTimeChanges";
 import { showErrorToast, showSuccessToast } from "../../utils/toastHelpers";
+import { apiErrorMessage } from "../../utils/apiError";
 
 /**
  * Request Time Change.
@@ -87,7 +88,7 @@ const TimeChangeRequestModal: React.FC<Props> = ({ day, onClose, onSubmitted }) 
       onClose();
     } catch (error: any) {
       showErrorToast(
-        error?.response?.data?.message || "Could not submit the request"
+        apiErrorMessage(error, "Could not submit the request")
       );
     }
   };

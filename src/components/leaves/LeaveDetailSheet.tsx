@@ -1,32 +1,35 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { DocumentTextIcon } from "@heroicons/react/24/outline";
+import { motion, useReducedMotion } from "framer-motion";
+import { CheckIcon, DocumentTextIcon } from "@heroicons/react/24/outline";
 import Modal from "../ui/Modal";
+import Avatar from "../Avatar";
 import { leavesAPI } from "../../services/api";
 import LateHoursSummary from "../attendance/LateHoursSummary";
 import { useLateHours } from "../../hooks/useLateHours";
+import { type LeaveRow } from "./leaveParts";
+import { Rail } from "./studio/LeaveBoard";
 import {
-  InitialsTile,
-  MonthRail,
-  StatusPill,
-  toneFor,
-  type LeaveRow,
-} from "./leaveParts";
+  DAY,
+  ago,
+  dayStart,
+  rangeText,
+  shortDay,
+  startsIn,
+  statusOf,
+  typeInk,
+  typeLabel,
+} from "./studio/studioParts";
 
 /**
- * LeaveDetailSheet
- * ----------------
- * The full request, opened from a row in the mobile list.
+ * The full request on a phone, opened from a ticket in the mobile list.
  *
- * The list is deliberately a thin index - who, what kind - and everything
- * needed to actually decide lives here: the span, the reason, any attachment,
- * how much of the employee's balance is already spent, and where the request
- * has got to.
+ * It reads like the desktop pass: a head washed in the decision's colour,
+ * the days as one big figure, the run of days on the month, the journey so
+ * far, then the reason and what a reviewer weighs before deciding.
  *
- * Sections render only when their data exists. Nothing here is placeholder: an
- * absent attachment or an unreachable balance hides the block rather than
- * showing an empty frame, because a decision aid that might be fabricated is
- * worse than no decision aid.
+ * Sections render only when their data exists: an absent attachment or an
+ * unreachable balance hides the block rather than showing an empty frame.
  */
 
 interface Props {
@@ -38,29 +41,16 @@ interface Props {
 }
 
 const Label: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <p className="mb-2.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-400 dark:text-gray-500">
+  <p className="mb-2.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-gray-400 dark:text-gray-500">
     {children}
   </p>
 );
-
-const SURFACE =
-  "rounded-[14px] border border-gray-200 bg-black/[0.02] dark:border-white/10 dark:bg-white/[0.03]";
 
 const formatSize = (bytes?: number) => {
   if (!bytes) return null;
   return bytes >= 1024 * 1024
     ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
     : `${Math.round(bytes / 1024)} KB`;
-};
-
-const formatStamp = (value?: string) => {
-  if (!value) return null;
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return null;
-  return `${d.getDate()} ${d.toLocaleString("en-GB", { month: "short" })}, ${d.toLocaleTimeString(
-    [],
-    { hour: "numeric", minute: "2-digit" }
-  )}`;
 };
 
 const LeaveDetailSheet: React.FC<Props> = ({
@@ -70,12 +60,11 @@ const LeaveDetailSheet: React.FC<Props> = ({
   onApprove,
   onReject,
 }) => {
+  const reduce = useReducedMotion();
   const employee =
     leave && typeof leave.employee === "object" ? leave.employee : null;
   const employeeId = employee?._id;
 
-  // The balance is only meaningful for a named employee, and only worth
-  // fetching while the sheet is actually open.
   const { data: balanceData } = useQuery({
     queryKey: ["leaveBalance", employeeId],
     queryFn: () => leavesAPI.getEmployeeLeaveBalance(employeeId as string),
@@ -84,31 +73,19 @@ const LeaveDetailSheet: React.FC<Props> = ({
     retry: false,
   });
 
-  /**
-   * The same person's late hours over the last three months.
-   *
-   * Shown to a reviewer as context, never as arithmetic: a late minute is an
-   * attendance figure and is not deducted from the balance above it or from
-   * the request being decided. Employees do not need it here - they are
-   * looking at their own request, and their own total is on their attendance
-   * page.
-   */
+  /* Late hours are context for a reviewer, never deducted from leave. */
   const lateRange = React.useMemo(() => {
     const end = new Date();
     const start = new Date();
     start.setMonth(start.getMonth() - 3);
     const iso = (d: Date) =>
       `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
-        d.getDate()
+        d.getDate(),
       ).padStart(2, "0")}`;
     return { startDate: iso(start), endDate: iso(end) };
   }, []);
 
-  const employeeCode =
-    leave && typeof leave.employee === "object"
-      ? leave.employee?.employeeId
-      : undefined;
-
+  const employeeCode = employee?.employeeId;
   const lateHours = useLateHours(employeeCode, {
     startDate: lateRange.startDate,
     endDate: lateRange.endDate,
@@ -117,227 +94,356 @@ const LeaveDetailSheet: React.FC<Props> = ({
 
   if (!leave) return null;
 
-  const tone = toneFor(leave.leaveType);
-  const isPending = leave.status === "pending";
-  const filed = formatStamp(leave.appliedDate || leave.createdAt);
-  const decided = formatStamp(leave.reviewedDate);
-  const reviewerName =
+  const st = statusOf(leave.status);
+  const ink = typeInk(leave.leaveType);
+  const pending = leave.status === "pending";
+  const reviewer =
     leave.reviewedBy && typeof leave.reviewedBy === "object"
       ? leave.reviewedBy.name
       : undefined;
 
-  const balances = (balanceData as any)?.data?.balances;
-  const typeBalance = balances?.[leave.leaveType];
+  // The endpoint answers `balance`; older code read `balances`.
+  const body = (balanceData as any)?.data;
+  const typeBalance = (body?.balance || body?.balances)?.[leave.leaveType];
   const used = typeBalance?.used;
   const total = typeBalance?.total;
   const hasBalance =
     typeof used === "number" && typeof total === "number" && total > 0;
   const pct = hasBalance ? Math.min(100, Math.round((used / total) * 100)) : 0;
 
+  const back = new Date(dayStart(leave.endDate) + DAY).toISOString();
+  const journey = [
+    {
+      key: "asked",
+      label: "Requested",
+      when: shortDay(leave.appliedDate || leave.createdAt),
+      done: true,
+      ink: "rgb(var(--brand-600))",
+    },
+    {
+      key: "decided",
+      label: pending
+        ? isAdmin
+          ? "Waiting on you"
+          : "Waiting for review"
+        : st.label,
+      when: pending
+        ? startsIn(leave.startDate).text
+        : `${reviewer ? `${reviewer}, ` : ""}${shortDay(leave.reviewedDate)}`,
+      done: !pending,
+      ink: st.ink,
+    },
+    ...(leave.status === "rejected"
+      ? []
+      : [
+          {
+            key: "start",
+            label: "Leave starts",
+            when: shortDay(leave.startDate),
+            done:
+              leave.status === "approved" &&
+              dayStart(leave.startDate) <= dayStart(),
+            ink,
+          },
+          {
+            key: "back",
+            label: "Back at work",
+            when: shortDay(back),
+            done: leave.status === "approved" && dayStart(back) <= dayStart(),
+            ink,
+          },
+        ]),
+  ];
+
+  const rise = (i: number) =>
+    reduce
+      ? {}
+      : {
+          initial: { opacity: 0, y: 12 },
+          animate: { opacity: 1, y: 0 },
+          transition: {
+            delay: 0.08 + i * 0.06,
+            duration: 0.4,
+            ease: [0.22, 1, 0.36, 1] as const,
+          },
+        };
+
   const attachments = leave.attachments || [];
 
   return (
     <Modal open={Boolean(leave)} onClose={onClose} size="md" hideClose>
-      {/* `hideClose` means there is no header above this, so the content would
-          otherwise start immediately under the grab handle. */}
-      {/* Explicit values rather than pt-6/pb-6: the mobile density layer in
-          index.css compresses those utilities to 16px under 640px, which is
-          the right default for cards but too tight against a sheet edge. */}
-      <div className="px-4 pb-[22px] pt-[18px] sm:px-6">
-        {/* Header mirrors the list row, plus when it was filed. */}
-        <div className="flex items-center gap-3">
-          <InitialsTile name={employee?.name} />
+      <div
+        className="px-5 pb-5 pt-5 sm:px-6"
+        style={{
+          background: `linear-gradient(180deg, color-mix(in srgb, ${st.ink} 12%, transparent), transparent 220px)`,
+        }}
+      >
+        <motion.div {...rise(0)} className="flex items-center gap-3">
+          <Avatar
+            src={employee?.profilePicture || undefined}
+            name={employee?.name || "?"}
+            size="md"
+            className="h-11 w-11 flex-none ring-4 ring-[color:var(--deck-card)]"
+          />
           <div className="min-w-0 flex-1">
-            <h3 className="truncate text-[18px] font-bold leading-tight tracking-[-0.01em] text-gray-900 dark:text-white">
+            <h3 className="truncate font-display text-[18px] font-bold tracking-[-0.02em] text-gray-900 dark:text-white">
               {employee?.name || "Leave request"}
             </h3>
-            <p className="mt-0.5 truncate text-[11px] tracking-wide text-gray-400 dark:text-gray-500">
-              ID {employee?.employeeId || "-"}
-              {filed && ` · Filed ${filed}`}
+            <p className="mt-0.5 truncate text-[12px] text-gray-500 dark:text-gray-400">
+              {[
+                employee?.employeeId,
+                `Requested ${ago(leave.appliedDate || leave.createdAt)}`,
+              ]
+                .filter(Boolean)
+                .join(" / ")}
             </p>
           </div>
-          <span
-            className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold capitalize ${tone.tag}`}
+          <motion.span
+            initial={reduce ? false : { scale: 0.5, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{
+              type: "spring",
+              stiffness: 500,
+              damping: 20,
+              delay: 0.15,
+            }}
+            className="inline-flex h-7 flex-none items-center rounded-full px-3 text-[11.5px] font-semibold text-white"
+            style={{ background: st.ink }}
           >
-            {leave.leaveType}
-          </span>
-        </div>
+            {st.label}
+          </motion.span>
+        </motion.div>
 
-        <MonthRail leave={leave} />
+        <motion.div {...rise(1)} className="mt-5">
+          <p className="font-display text-[38px] font-bold leading-none tracking-[-0.05em] text-gray-900 dark:text-white">
+            {leave.totalDays}
+            <span className="ml-2 text-[14px] font-semibold tracking-normal text-gray-500 dark:text-gray-400">
+              {leave.totalDays === 1 ? "day" : "days"} of{" "}
+              {typeLabel(leave.leaveType).toLowerCase()} leave
+            </span>
+          </p>
+          <p className="mt-2 text-[13.5px] font-medium text-gray-600 dark:text-gray-300">
+            {rangeText(leave.startDate, leave.endDate)}
+          </p>
+        </motion.div>
 
-        {leave.reason && (
-          <div className="mt-6">
-            <Label>Reason given</Label>
-            <p className="text-[14px] leading-relaxed text-gray-800 dark:text-gray-200">
-              {leave.reason}
-            </p>
-          </div>
-        )}
+        <motion.div {...rise(2)} className="mt-4">
+          <Rail leave={leave} />
+        </motion.div>
+
+        <motion.div {...rise(3)} className="mt-6">
+          <Label>Journey</Label>
+          <ol>
+            {journey.map((j, i) => (
+              <li key={j.key} className="relative flex gap-3 pb-3.5 last:pb-0">
+                {i < journey.length - 1 && (
+                  <span
+                    className="absolute left-[7px] top-4 h-[calc(100%-8px)] w-[2px]"
+                    style={{
+                      background: journey[i + 1].done
+                        ? j.ink
+                        : "var(--deck-line)",
+                    }}
+                  />
+                )}
+                <motion.span
+                  className="relative mt-0.5 grid h-4 w-4 flex-none place-items-center rounded-full"
+                  style={{
+                    background: j.done ? j.ink : "var(--deck-card)",
+                    boxShadow: j.done
+                      ? "none"
+                      : `inset 0 0 0 2px ${j.key === "decided" ? "rgb(var(--warning-500))" : "var(--deck-line)"}`,
+                  }}
+                  initial={reduce ? false : { scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{
+                    delay: 0.35 + i * 0.18,
+                    type: "spring",
+                    stiffness: 500,
+                    damping: 20,
+                  }}
+                >
+                  {j.done && (
+                    <CheckIcon
+                      className="h-2.5 w-2.5 text-white"
+                      strokeWidth={3}
+                    />
+                  )}
+                  {!j.done && j.key === "decided" && (
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500" />
+                  )}
+                </motion.span>
+                <div className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
+                  <span
+                    className={`text-[13.5px] font-semibold ${
+                      j.done || j.key === "decided"
+                        ? "text-gray-900 dark:text-white"
+                        : "text-gray-400"
+                    }`}
+                  >
+                    {j.label}
+                  </span>
+                  <span className="truncate text-[12px] tabular-nums text-gray-500 dark:text-gray-400">
+                    {j.when}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </motion.div>
+
+        <motion.div {...rise(4)} className="mt-6">
+          <Label>Reason</Label>
+          <p className="whitespace-pre-line rounded-2xl bg-[var(--deck-well)] px-4 py-3 text-[14px] leading-relaxed text-gray-800 dark:text-gray-200">
+            {leave.reason?.trim() || "No reason was given."}
+          </p>
+        </motion.div>
 
         {attachments.length > 0 && (
-          <div className="mt-6">
-            <Label>Attached</Label>
-            <div className="space-y-2">
-              {attachments.map((file, i) => (
-                <div
-                  key={i}
-                  className={`flex items-center gap-3 px-3.5 py-3 ${SURFACE}`}
-                >
-                  <DocumentTextIcon className="h-[18px] w-[18px] shrink-0 text-gray-400" />
-                  <div className="min-w-0">
-                    <span className="block truncate text-[13px] font-semibold text-gray-900 dark:text-gray-100">
-                      {file.originalName || file.filename || "Attachment"}
-                    </span>
-                    {formatSize(file.size) && (
-                      <small className="mt-0.5 block text-[11px] text-gray-400 dark:text-gray-500">
-                        {formatSize(file.size)}
-                      </small>
-                    )}
-                  </div>
+          <motion.div {...rise(5)} className="mt-5 space-y-2">
+            {attachments.map((file, i) => (
+              <div
+                key={i}
+                className="flex items-center gap-3 rounded-2xl px-3.5 py-3 ring-1 ring-inset ring-[var(--deck-edge)]"
+              >
+                <DocumentTextIcon className="h-[18px] w-[18px] shrink-0 text-gray-400" />
+                <div className="min-w-0">
+                  <span className="block truncate text-[13px] font-semibold text-gray-900 dark:text-gray-100">
+                    {file.originalName || file.filename || "Attachment"}
+                  </span>
+                  {formatSize(file.size) && (
+                    <small className="mt-0.5 block text-[11px] text-gray-400">
+                      {formatSize(file.size)}
+                    </small>
+                  )}
                 </div>
-              ))}
-            </div>
-          </div>
+              </div>
+            ))}
+          </motion.div>
+        )}
+
+        {!pending && (
+          <motion.div {...rise(5)} className="mt-6">
+            <Label>
+              {leave.status === "rejected"
+                ? "Why it was declined"
+                : "Reviewer note"}
+            </Label>
+            <p
+              className="border-l-[3px] pl-3 text-[14px] leading-relaxed text-gray-700 dark:text-gray-300"
+              style={{ borderColor: st.ink }}
+            >
+              {leave.reviewComments?.trim() ||
+                (leave.status === "rejected"
+                  ? "No reason was given."
+                  : "No note was added.")}
+            </p>
+          </motion.div>
         )}
 
         {hasBalance && (
-          <div className="mt-6">
-            <Label>Before you decide</Label>
-            <div className={`p-3.5 ${SURFACE}`}>
+          <motion.div {...rise(6)} className="mt-6">
+            <Label>{isAdmin ? "Before you decide" : "Your balance"}</Label>
+            <div className="rounded-2xl p-3.5 ring-1 ring-inset ring-[var(--deck-edge)]">
               <div className="flex items-baseline justify-between">
-                <span className="text-[13px] capitalize text-gray-500 dark:text-gray-400">
-                  {leave.leaveType} leave used this year
+                <span className="text-[13px] text-gray-500 dark:text-gray-400">
+                  {typeLabel(leave.leaveType)} leave used this year
                 </span>
-                <b className="text-[15px] font-bold tabular-nums text-gray-900 dark:text-gray-100">
+                <b className="font-display text-[16px] font-bold tabular-nums text-gray-900 dark:text-gray-100">
                   {used}/{total}
                 </b>
               </div>
-              <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
-                <span
+              <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-[var(--deck-well)]">
+                <motion.span
                   className="block h-full rounded-full"
                   style={{
-                    width: `${pct}%`,
-                    backgroundColor: pct >= 100 ? "#f59e0b" : "var(--accent)",
+                    background: pct >= 100 ? "rgb(var(--warning-500))" : ink,
+                  }}
+                  initial={{ width: 0 }}
+                  animate={{ width: `${pct}%` }}
+                  transition={{
+                    delay: 0.5,
+                    duration: 0.9,
+                    ease: [0.22, 1, 0.36, 1],
                   }}
                 />
               </div>
-              <p className="mt-2 text-[12px] leading-relaxed text-gray-400 dark:text-gray-500">
+              <p className="mt-2 text-[12px] text-gray-500 dark:text-gray-400">
                 {pct >= 100
                   ? "The allowance for this type is already spent."
                   : `${total - used} of ${total} days still available.`}
               </p>
             </div>
-          </div>
+          </motion.div>
         )}
 
-        {isAdmin && employeeCode && (lateHours.isLoading || lateHours.summary) && (
-          <div className="mt-6">
-            <Label>Late hours, last 3 months</Label>
-            <LateHoursSummary
-              summary={lateHours.summary}
-              loading={lateHours.isLoading}
-              compact
-              showNote
-            />
-          </div>
+        {isAdmin &&
+          employeeCode &&
+          (lateHours.isLoading || lateHours.summary) && (
+            <motion.div {...rise(7)} className="mt-6">
+              <Label>Late hours, last 3 months</Label>
+              <LateHoursSummary
+                summary={lateHours.summary}
+                loading={lateHours.isLoading}
+                compact
+                showNote
+              />
+            </motion.div>
+          )}
+
+        {pending && !isAdmin && (
+          <motion.p
+            {...rise(7)}
+            className="mt-6 rounded-2xl bg-amber-50 px-4 py-3 text-[13px] text-amber-800 dark:bg-amber-400/10 dark:text-amber-200"
+          >
+            HR has your request. You will be notified the moment it is decided.
+          </motion.p>
         )}
-
-        {/* Progress. Only steps the record can actually prove: when it was
-            filed, and the decision if one has been made. */}
-        <div className="mt-6">
-          <Label>Progress</Label>
-          <div className="flex flex-col">
-            <div className="relative flex gap-3 pb-4">
-              <span className="absolute bottom-0 left-[5px] top-3.5 w-px bg-gray-200 dark:bg-white/10" />
-              <span
-                className="mt-1 h-[11px] w-[11px] shrink-0 rounded-full border-2"
-                style={{
-                  backgroundColor: "var(--brand-solid)",
-                  borderColor: "var(--accent)",
-                }}
-              />
-              <div>
-                <div className="text-[13px] font-semibold text-gray-900 dark:text-gray-100">
-                  Requested
-                </div>
-                {filed && (
-                  <small className="mt-0.5 block text-[11px] text-gray-400 dark:text-gray-500">
-                    {filed}
-                  </small>
-                )}
-              </div>
-            </div>
-
-            <div className="relative flex gap-3">
-              <span
-                className={`mt-1 h-[11px] w-[11px] shrink-0 rounded-full border-2 ${
-                  isPending
-                    ? "border-amber-500 bg-amber-500"
-                    : leave.status === "approved"
-                      ? "border-emerald-500 bg-emerald-500"
-                      : "border-rose-500 bg-rose-500"
-                }`}
-              />
-              <div>
-                <div className="text-[13px] font-semibold text-gray-900 dark:text-gray-100">
-                  {isPending
-                    ? isAdmin
-                      ? "Waiting on you"
-                      : "Waiting for review"
-                    : `${leave.status === "approved" ? "Approved" : "Declined"}${
-                        reviewerName ? ` by ${reviewerName}` : ""
-                      }`}
-                </div>
-                <small className="mt-0.5 block text-[11px] text-gray-400 dark:text-gray-500">
-                  {isPending
-                    ? "No decision yet"
-                    : leave.reviewComments || decided || "Employee notified"}
-                </small>
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
 
-      {/* Sticky action bar, matching the list's button treatment. */}
-      {/* The sheet sits on the bottom edge, so the action row has to clear the
-          iOS home indicator as well as carry its own padding. */}
+      {/* The sheet sits on the bottom edge, so the actions clear the home
+          indicator as well as carrying their own padding. */}
       <div
-        className="flex gap-2.5 border-t border-gray-100 px-4 pb-4 pt-4 dark:border-white/10 sm:px-6"
-        style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom, 0px))" }}
+        className="flex gap-2.5 border-t border-[var(--deck-line)] px-5 pt-4 sm:px-6"
+        style={{
+          paddingBottom: "calc(1rem + env(safe-area-inset-bottom, 0px))",
+        }}
       >
-        {isAdmin && isPending ? (
+        {isAdmin && pending ? (
           <>
             <button
+              type="button"
               onClick={() => {
                 onReject(leave._id);
                 onClose();
               }}
-              className="flex flex-1 items-center justify-center rounded-[13px] border border-rose-500/35 py-2.5 text-[13px] font-bold text-rose-600 active:bg-rose-500/10 dark:text-rose-400"
+              className="h-12 flex-1 rounded-full text-[14px] font-semibold text-rose-600 ring-1 ring-inset ring-rose-200 active:bg-rose-50 dark:text-rose-400 dark:ring-rose-500/30"
             >
               Decline
             </button>
             <button
+              type="button"
               onClick={() => {
                 onApprove(leave._id);
                 onClose();
               }}
-              className="flex flex-1 items-center justify-center rounded-[13px] py-2.5 text-[13px] font-bold text-white active:opacity-85"
-              style={{ backgroundColor: "var(--brand-solid)" }}
+              className="relative h-12 flex-[1.6] overflow-hidden rounded-full bg-emerald-600 text-[14px] font-semibold text-white shadow-[0_16px_30px_-16px_rgb(5_150_105)] active:scale-[0.98]"
             >
-              Approve
+              <span className="inline-flex items-center gap-2">
+                <CheckIcon className="h-4 w-4" strokeWidth={2.5} />
+                Approve {leave.totalDays}{" "}
+                {leave.totalDays === 1 ? "day" : "days"}
+              </span>
             </button>
           </>
         ) : (
-          <div className="flex w-full items-center justify-between">
-            <StatusPill status={leave.status} />
-            <button
-              onClick={onClose}
-              className="rounded-[13px] px-4 py-2.5 text-[13px] font-bold text-gray-500 active:bg-black/5 dark:text-gray-400 dark:active:bg-white/10"
-            >
-              Close
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-12 w-full rounded-full text-[14px] font-semibold text-gray-700 ring-1 ring-inset ring-[var(--deck-edge)] active:bg-[var(--deck-well)] dark:text-gray-200"
+          >
+            Close
+          </button>
         )}
       </div>
     </Modal>

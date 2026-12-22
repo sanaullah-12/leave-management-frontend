@@ -6,7 +6,7 @@ import { EASE } from "./primitives";
 import { popSpring } from "../../lib/motion";
 
 /* ============================================================
-   Nexora is an invite-only, enterprise HRMS - there's no
+   Stafhive is an invite-only, enterprise HRMS - there's no
    self-serve signup. Every "Start free" style CTA on the
    landing page opens this instead: a short, well-designed
    pitch for a guided demo, with direct WhatsApp lines to reach
@@ -19,7 +19,7 @@ const WHATSAPP_NUMBERS = [
 ];
 
 const WHATSAPP_MESSAGE = encodeURIComponent(
-  "Hi! I'd like to book a demo of Nexora and learn about getting full access for my team."
+  "Hi! I'd like to book a demo of Stafhive and learn about getting full access for my team."
 );
 
 export const ContactModal: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onClose }) => {
@@ -110,7 +110,7 @@ export const ContactModal: React.FC<{ open: boolean; onClose: () => void }> = ({
                 transition={{ delay: 0.18, duration: 0.4, ease: EASE }}
                 className="mx-auto mt-3 max-w-sm text-[0.95rem] leading-relaxed text-gray-500 dark:text-gray-400"
               >
-                Nexora is a role-based, enterprise HRMS rolled out through a guided setup, so
+                Stafhive is a role-based, enterprise HRMS rolled out through a guided setup, so
                 there's no self-serve signup here. Contact us for a live demo and to get full
                 access to the complete HRMS suite for your organization.
               </motion.p>

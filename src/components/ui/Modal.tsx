@@ -147,6 +147,7 @@ const Modal: React.FC<ModalProps> = ({
             {/* Close button */}
             {!hideClose && (
               <motion.button
+                type="button"
                 whileHover={{ rotate: 90, scale: 1.05 }}
                 whileTap={{ scale: 0.9 }}
                 transition={pressSpring}

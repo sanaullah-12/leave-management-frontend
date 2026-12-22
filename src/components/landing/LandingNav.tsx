@@ -100,7 +100,7 @@ const LandingNav: React.FC = () => {
           <AppLogo size={30} />
           <div className="leading-none">
             <span className="block text-[1.05rem] font-bold tracking-tight text-gray-900 dark:text-white">
-              Nexora
+              Stafhive
             </span>
           </div>
         </Link>
@@ -139,7 +139,7 @@ const LandingNav: React.FC = () => {
               name is carried by aria-label. */}
           <Link
             to="/login"
-            aria-label="Log in to Nexora"
+            aria-label="Log in to Stafhive"
             className="group grid h-10 shrink-0 place-items-center rounded-full px-2.5 text-nav font-medium sm:h-9 text-gray-700 transition-colors hover:bg-gray-100/70 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/30 active:scale-[0.97] dark:text-gray-200 dark:hover:bg-white/5 dark:hover:text-white dark:focus-visible:ring-white/40 sm:px-3.5"
           >
             <svg

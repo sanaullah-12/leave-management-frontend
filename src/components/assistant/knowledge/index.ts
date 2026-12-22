@@ -1,5 +1,5 @@
 /**
- * Nexora Assistant - knowledge base registry.
+ * Stafhive Assistant - knowledge base registry.
  *
  * ## Adding help for a new feature requires no edit here
  *

@@ -13,7 +13,7 @@ import { usePWAState } from "../../providers/PWAProvider";
 /**
  * GetAppButton
  * ------------
- * "Get app" in the header: installs Nexora as a real app on this device.
+ * "Get app" in the header: installs Stafhive as a real app on this device.
  *
  * It reads the shared PWA state rather than calling usePWA itself - that hook
  * registers a service worker per call site, so only PWAProvider may call it.
@@ -109,8 +109,8 @@ const GetAppButton: React.FC<{ className?: string; compact?: boolean }> = ({
         type="button"
         onClick={handleClick}
         disabled={installing}
-        aria-label="Get the Nexora app"
-        title="Install Nexora on this device"
+        aria-label="Get the Stafhive app"
+        title="Install Stafhive on this device"
         // A utility, not a call to action. It used to be a filled blue pill,
         // which read as the most important control in the header while being
         // the least: most people install once or never. Neutral chrome with an
@@ -134,7 +134,7 @@ const GetAppButton: React.FC<{ className?: string; compact?: boolean }> = ({
         onClose={() => setShowSteps(false)}
         size="sm"
         icon={<ArrowDownTrayIcon className="h-6 w-6" />}
-        title="Install Nexora on this device"
+        title="Install Stafhive on this device"
         footer={
           <>
             <button
@@ -167,7 +167,7 @@ const GetAppButton: React.FC<{ className?: string; compact?: boolean }> = ({
           <AppLogo className="h-10 w-10" />
           <div>
             <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-              Nexora
+              Stafhive
             </p>
             <p className="text-xs text-gray-500 dark:text-gray-400">
               Opens full screen, works offline, and can notify you.
@@ -224,14 +224,14 @@ const GetAppButton: React.FC<{ className?: string; compact?: boolean }> = ({
               </Step>
               <Step n={2}>
                 Or open the browser menu and choose{" "}
-                <Strong>Install Nexora</Strong>.
+                <Strong>Install Stafhive</Strong>.
               </Step>
             </>
           )}
 
           {platform === "unknown" && (
             <Step n={1}>
-              This browser cannot install web apps. Open Nexora in{" "}
+              This browser cannot install web apps. Open Stafhive in{" "}
               <Strong>Chrome</Strong>, <Strong>Edge</Strong> or{" "}
               <Strong>Safari</Strong> to install it.
             </Step>

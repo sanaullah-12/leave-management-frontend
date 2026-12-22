@@ -10,7 +10,7 @@ const people: KnowledgeModule = {
   primaryRoute: "/employees",
   routes: ["/employees", "/team", "/departments"],
   summary:
-    "The Team area is your people directory - employee profiles, admins, department structure and the invitations that bring new joiners into Nexora.",
+    "The Team area is your people directory - employee profiles, admins, department structure and the invitations that bring new joiners into Stafhive.",
   quickActions: [
     { label: "Employees", to: "/employees", icon: "navigate", roles: ["admin"] },
     { label: "My team", to: "/team", icon: "navigate" },

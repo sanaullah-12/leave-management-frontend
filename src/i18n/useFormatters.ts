@@ -6,7 +6,7 @@
  * `toLocaleDateString("en-US", ...)` or `toLocaleDateString(undefined, ...)` in 35
  * places: the first pins output to English regardless of the chosen language,
  * the second follows the *browser's* locale, which has nothing to do with the
- * language the user picked in Nexora. Either way, switching to Urdu or Japanese
+ * language the user picked in Stafhive. Either way, switching to Urdu or Japanese
  * left chart axes, holiday cards and timestamps in English.
  *
  * Everything here derives its locale from the active i18next language, so date

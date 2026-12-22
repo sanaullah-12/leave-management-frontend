@@ -166,7 +166,7 @@ export function composePayslipHtml(
     padding: 1px 5px;
     border-radius: 999px;
     background: #eef2ff;
-    color: #4f46e5;
+    color: #1D4ED8;
     font-size: 7pt;
     font-weight: 700;
     letter-spacing: 0.04em;

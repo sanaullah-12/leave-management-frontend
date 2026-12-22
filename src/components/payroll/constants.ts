@@ -38,7 +38,7 @@ export const DEFAULT_SETTINGS: PayrollSettings = {
  * choice anybody made, so it is replaced by the real employer; any other value
  * is an admin's own wording and is left alone.
  */
-export const PLACEHOLDER_COMPANY_NAME = "Nexora";
+export const PLACEHOLDER_COMPANY_NAME = "Stafhive";
 
 /** Currencies offered in Settings. Extend freely - nothing else depends on it. */
 export const CURRENCIES: { code: string; label: string; symbol: string }[] = [

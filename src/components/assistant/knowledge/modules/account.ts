@@ -83,7 +83,7 @@ const account: KnowledgeModule = {
       aliases: ["switch to dark mode", "change the colours", "appearance settings"],
       keywords: ["theme", "dark", "light", "mode", "colour", "color", "appearance"],
       answer:
-        "Nexora ships light and dark modes plus a set of accent colours, switchable at any time.",
+        "Stafhive ships light and dark modes plus a set of accent colours, switchable at any time.",
       steps: [
         "Open Settings → Theme, or use the avatar menu in the header and pick Theme.",
         "Choose light or dark, then an accent colour.",

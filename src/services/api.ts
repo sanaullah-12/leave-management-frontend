@@ -1,5 +1,6 @@
 import axios from "axios";
 import { getAccessToken, getRefreshToken, setTokens, clearTokens } from "./tokenStore";
+import { withSampleData } from "../demo/sampleAdapter";
 
 // Inline type definitions to avoid import issues
 interface LoginCredentials {
@@ -208,6 +209,13 @@ attendanceApi.interceptors.response.use(
   responseInterceptor,
   responseErrorInterceptor
 );
+
+// The dashboard's sample-data switch (development builds only; see
+// demo/sampleMode.ts). Production builds drop this branch entirely.
+if (import.meta.env.DEV) {
+  withSampleData(api);
+  withSampleData(attendanceApi);
+}
 
 // Auth API
 export const authAPI = {
@@ -806,7 +814,12 @@ export const workFromHomeAPI = {
     plannedEndTime?: string;
     /** What the employee means to work on, one line per task. Optional. */
     plannedTasks?: string[];
-  }) => api.post("/work-from-home", data),
+  }) =>
+    // A request is checked against the policy, existing requests and leave
+    // before it is saved, which on a remote database can outlast the default
+    // timeout - and a timeout would report a failure for a request that went
+    // through.
+    api.post("/work-from-home", data, { timeout: 45000 }),
 
   getRequests: (params?: {
     page?: number;

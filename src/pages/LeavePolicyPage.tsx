@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import SectionHeader from "../components/ui/SectionHeader";
-import { sectionIllustration } from "../components/ui/illustrations";
 import { CARD, CARD_HOVER } from "../lib/surfaces";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { leavesAPI } from "../services/api";
@@ -85,6 +84,8 @@ const LeavePolicyPage: React.FC = () => {
     queryKey: ["leave-policy"],
     queryFn: () => leavesAPI.getLeavePolicy(),
     retry: 1,
+    // The API refuses this to employees, who get the notice below instead.
+    enabled: user?.role === "admin",
   });
 
   const updatePolicyMutation = useMutation({
@@ -150,11 +151,9 @@ const LeavePolicyPage: React.FC = () => {
     <div className="space-y-6 stagger-children">
       {/* Header */}
       <SectionHeader
-        variant="policies"
         eyebrow="Time off"
         title="Leave Policy"
         description="Configure company-wide leave allocation for all employees."
-        illustration={sectionIllustration("policies")}
         action={
           isEditing ? (
             <>
@@ -318,8 +317,8 @@ const LeavePolicyPage: React.FC = () => {
       </div>
 
       {/* Statutory leaves (read-only) + edit notice */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <div className={`${CARD} p-6 lg:col-span-2`}>
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+        <div className={`${CARD} p-6 xl:col-span-2`}>
           <div className="flex items-center gap-2">
             <h3 className="text-base font-bold text-gray-900 dark:text-white">
               Statutory & Special Leaves

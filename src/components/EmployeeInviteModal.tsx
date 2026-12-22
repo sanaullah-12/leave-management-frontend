@@ -57,6 +57,7 @@ import {
   showErrorToast,
   showActionToast,
 } from "../utils/toastHelpers";
+import { apiErrorMessage } from "../utils/apiError";
 
 /**
  * Follow a queued invitation email to its outcome and tell the admin what
@@ -203,8 +204,7 @@ const EmployeeInviteModal: React.FC<EmployeeInviteModalProps> = ({
     },
     onError: (error: any) => {
       showErrorToast(
-        error?.response?.data?.message ||
-          "Failed to invite employee. Please try again."
+        apiErrorMessage(error, "Failed to invite employee. Please try again.")
       );
     },
   });

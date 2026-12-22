@@ -163,7 +163,7 @@ export function usePushNotifications() {
 
       if (next === "blocked") {
         setError(
-          "Your browser is blocking notifications for Nexora. Allow them in your browser's site settings to turn this on."
+          "Your browser is blocking notifications for Stafhive. Allow them in your browser's site settings to turn this on."
         );
       } else if (next === "unavailable") {
         setError("Browser notifications are not configured on this server yet.");

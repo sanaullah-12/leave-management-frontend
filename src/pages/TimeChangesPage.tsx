@@ -1,24 +1,28 @@
-import React, { useMemo, useState } from "react";
-import {
-  ClockIcon,
-  CheckCircleIcon,
-  XCircleIcon,
-  PencilSquareIcon,
-  ExclamationTriangleIcon,
-} from "@heroicons/react/24/outline";
+import React, { useMemo, useRef, useState } from "react";
+import { AnimatePresence } from "framer-motion";
+import { InboxIcon } from "@heroicons/react/24/outline";
 import { XCircleIcon as XCircleSolid } from "@heroicons/react/24/solid";
-import SectionHeader from "../components/ui/SectionHeader";
-import { sectionIllustration } from "../components/ui/illustrations";
-import { StatCardRow } from "../components/ui/StatCard";
-import Select from "../components/ui/Select";
 import Modal from "../components/ui/Modal";
 import InlineLoader from "../components/InlineLoader";
-import TimeChangeTable from "../components/attendance/TimeChangeTable";
-import LateDayList from "../components/attendance/LateDayList";
+import { EmptyNote, Shimmer } from "../components/dashboard/deck/primitives";
+import SectionMark from "../components/attendance/desk/SectionMark";
+import { scrollToEl } from "../components/attendance/desk/deskParts";
 import {
   MAX_AGE_DAYS,
   isoDaysAgo,
+  withinRequestWindow,
 } from "../components/attendance/TimeChangeAction";
+import DeskHero from "../components/timechange/DeskHero";
+import DecisionTicket from "../components/timechange/DecisionTicket";
+import FixList from "../components/timechange/FixList";
+import RequestLedger from "../components/timechange/RequestLedger";
+import {
+  OVERDUE_DAYS,
+  daysLeftFor,
+  daysSince,
+  impactOf,
+  waitedFor,
+} from "../components/timechange/tcParts";
 import { useAuth } from "../context/AuthContext";
 import { useLateHours } from "../hooks/useLateHours";
 import {
@@ -26,43 +30,53 @@ import {
   useMyTimeChanges,
   useReviewTimeChange,
   useTimeChangeQueue,
+  type TimeChangeCounts,
   type TimeChangeRequest,
+  type TimeChangeStatus,
 } from "../hooks/useTimeChanges";
 import { showErrorToast, showSuccessToast } from "../utils/toastHelpers";
+import "../styles/time-change.css";
+import { apiErrorMessage } from "../utils/apiError";
 
 /**
  * Time Change Requests
  * --------------------
- * An admin reviews requests to have a late day read at an agreed arrival time.
- * An employee sees their late days from the request window, each with its
- * Request time change button or the state of the request already raised, and
- * below them the requests themselves. The same button sits next to every late
- * time elsewhere in the app; all of them open one form (TimeChangeProvider).
+ * An admin works a queue: every pending request is a ticket that shows what
+ * the machine read, what is asked for, and what an approval would do to the
+ * day, with the decided requests in a ledger below. An employee sees their
+ * late days from the request window, the ones closing soonest first, and
+ * their own requests below. A new request starts from a late day and opens
+ * the app-wide form (TimeChangeProvider).
  *
  * Approving changes nothing in the device record. The approved time becomes
  * the day's effective arrival on the server, so every attendance screen,
  * report and count picks it up on its next read.
+ *
+ * The server only requires the asked time to be earlier than the machine's,
+ * not earlier than the start time, so an approval can leave a day late. Every
+ * ticket and ledger line says so when it would.
  */
 
-const STATUS_OPTIONS = [
-  { value: "pending", label: "Pending" },
-  { value: "approved", label: "Approved" },
-  { value: "rejected", label: "Rejected" },
-  { value: "cancelled", label: "Withdrawn" },
-  { value: "all", label: "All statuses" },
-];
+/** The server sends at most this many requests per list. */
+const LIST_LIMIT = 100;
 
 const TimeChangesPage: React.FC = () => {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
 
-  // An admin opens this page to work the queue, so it starts on pending.
-  const [status, setStatus] = useState(isAdmin ? "pending" : "all");
+  const [ledgerStatus, setLedgerStatus] = useState<TimeChangeStatus | "all">(
+    "all",
+  );
   const [busyId, setBusyId] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<TimeChangeRequest | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
 
-  const queue = useTimeChangeQueue(status, isAdmin);
+  const queueRef = useRef<HTMLDivElement>(null);
+  const ledgerRef = useRef<HTMLDivElement>(null);
+
+  // Admin: the pending queue always, and the ledger at the status picked.
+  const pendingQueue = useTimeChangeQueue("pending", isAdmin);
+  const history = useTimeChangeQueue(ledgerStatus, isAdmin);
   const mine = useMyTimeChanges(!isAdmin);
 
   // The employee's late days across the whole window a request is accepted
@@ -70,7 +84,7 @@ const TimeChangesPage: React.FC = () => {
   // day comes back on time and is kept only to show that it was corrected.
   const lateWindow = useMemo(
     () => ({ startDate: isoDaysAgo(MAX_AGE_DAYS), endDate: isoDaysAgo(0) }),
-    []
+    [],
   );
   const lateHours = useLateHours(user?.employeeId, {
     ...lateWindow,
@@ -78,28 +92,19 @@ const TimeChangesPage: React.FC = () => {
   });
   const lateDays = useMemo(
     () => lateHours.entries.filter((e) => e.lateMinutes > 0 || e.timeCorrected),
-    [lateHours.entries]
+    [lateHours.entries],
   );
-  const openLateDays = useMemo(() => {
-    const asked = new Set(
-      (mine.data ?? [])
-        .filter((r) => r.status === "pending" || r.status === "approved")
-        .map((r) => r.date)
-    );
-    return lateDays.filter((e) => e.lateMinutes > 0 && !asked.has(e.date))
-      .length;
-  }, [lateDays, mine.data]);
+
   const review = useReviewTimeChange();
   const cancel = useCancelTimeChange();
 
-  const requests = useMemo(() => {
-    if (isAdmin) return queue.data?.requests ?? [];
-    const own = mine.data ?? [];
-    return status === "all" ? own : own.filter((r) => r.status === status);
-  }, [isAdmin, queue.data, mine.data, status]);
+  /* ---------------- what each role reads ---------------- */
 
-  const counts = useMemo(() => {
-    if (isAdmin) return queue.data?.counts;
+  const pending = pendingQueue.data?.requests ?? [];
+
+  const counts: TimeChangeCounts | null = useMemo(() => {
+    if (isAdmin)
+      return pendingQueue.data?.counts ?? history.data?.counts ?? null;
     const own = mine.data ?? [];
     return {
       pending: own.filter((r) => r.status === "pending").length,
@@ -107,27 +112,69 @@ const TimeChangesPage: React.FC = () => {
       rejected: own.filter((r) => r.status === "rejected").length,
       cancelled: own.filter((r) => r.status === "cancelled").length,
     };
-  }, [isAdmin, queue.data, mine.data]);
+  }, [isAdmin, pendingQueue.data, history.data, mine.data]);
 
-  const loading = isAdmin ? queue.isLoading : mine.isLoading;
+  // The admin's ledger is the decided requests: pending ones are the tickets.
+  const ledger = useMemo(() => {
+    if (isAdmin) {
+      const list = history.data?.requests ?? [];
+      return ledgerStatus === "all"
+        ? list.filter((r) => r.status !== "pending")
+        : list;
+    }
+    const own = mine.data ?? [];
+    return ledgerStatus === "all"
+      ? own
+      : own.filter((r) => r.status === ledgerStatus);
+  }, [isAdmin, history.data, mine.data, ledgerStatus]);
+
+  /** Employee: the late days still open to a request, soonest to close first. */
+  const toFix = useMemo(() => {
+    const asked = new Set(
+      (mine.data ?? [])
+        .filter((r) => r.status === "pending" || r.status === "approved")
+        .map((r) => r.date),
+    );
+    return lateDays
+      .filter(
+        (e) =>
+          e.lateMinutes > 0 &&
+          !e.timeCorrected &&
+          !asked.has(e.date) &&
+          withinRequestWindow(e.date),
+      )
+      .map((e) => daysLeftFor(e.date))
+      .sort((a, b) => a - b);
+  }, [lateDays, mine.data]);
+
+  const overdue = pending.filter(
+    (r) => daysSince(r.createdAt) >= OVERDUE_DAYS,
+  ).length;
+  const wouldStayLate = pending.filter((r) => !impactOf(r).clears).length;
+
+  /* ---------------- actions ---------------- */
 
   const applyReview = async (
     request: TimeChangeRequest,
     next: "approved" | "rejected",
-    reviewComments = ""
+    reviewComments = "",
   ) => {
     setBusyId(request.id);
     try {
-      await review.mutateAsync({ id: request.id, status: next, reviewComments });
+      await review.mutateAsync({
+        id: request.id,
+        status: next,
+        reviewComments,
+      });
       showSuccessToast(
         next === "approved"
           ? `Approved. ${request.employee?.name || "The employee"}'s check-in on ${request.dateDisplay} is now ${request.requestedCheckInDisplay}.`
-          : "Request rejected. The employee has been notified."
+          : "Request rejected. The employee has been notified.",
       );
       return true;
     } catch (error: any) {
       showErrorToast(
-        error?.response?.data?.message || "Could not update the request"
+        apiErrorMessage(error, "Could not update the request"),
       );
       return false;
     } finally {
@@ -137,7 +184,7 @@ const TimeChangesPage: React.FC = () => {
 
   const handleReview = async (
     request: TimeChangeRequest,
-    next: "approved" | "rejected"
+    next: "approved" | "rejected",
   ) => {
     if (next === "rejected") {
       setRejectionReason("");
@@ -153,7 +200,11 @@ const TimeChangesPage: React.FC = () => {
       showErrorToast("Please provide a reason for rejection");
       return;
     }
-    const done = await applyReview(rejecting, "rejected", rejectionReason.trim());
+    const done = await applyReview(
+      rejecting,
+      "rejected",
+      rejectionReason.trim(),
+    );
     if (done) {
       setRejecting(null);
       setRejectionReason("");
@@ -167,119 +218,188 @@ const TimeChangesPage: React.FC = () => {
       showSuccessToast("Request withdrawn");
     } catch (error: any) {
       showErrorToast(
-        error?.response?.data?.message || "Could not withdraw the request"
+        apiErrorMessage(error, "Could not withdraw the request"),
       );
     } finally {
       setBusyId(null);
     }
   };
 
-  const tiles = [
-    ...(isAdmin
-      ? []
-      : [
-          {
-            label: "Late, not requested",
-            value: lateHours.isLoading ? "-" : openLateDays,
-            icon: <ExclamationTriangleIcon className="h-6 w-6" />,
-          },
-        ]),
-    {
-      label: "Pending",
-      value: counts?.pending ?? "-",
-      icon: <ClockIcon className="h-6 w-6" />,
-    },
-    {
-      label: "Approved",
-      value: counts?.approved ?? "-",
-      icon: <CheckCircleIcon className="h-6 w-6" />,
-    },
-    {
-      label: "Rejected",
-      value: counts?.rejected ?? "-",
-      icon: <XCircleIcon className="h-6 w-6" />,
-    },
-  ];
+  /** The hero's status bar: pending opens the queue, the rest the ledger. */
+  const pickStatus = (s: TimeChangeStatus | "all") => {
+    if (isAdmin && s === "pending") {
+      scrollToEl(queueRef.current);
+      return;
+    }
+    setLedgerStatus(s);
+    scrollToEl(ledgerRef.current);
+  };
+
+  /* ---------------- hero copy ---------------- */
+
+  const loadingHero = isAdmin
+    ? pendingQueue.isLoading
+    : mine.isLoading || lateHours.isLoading;
+
+  const hero = isAdmin
+    ? {
+        headline: pending.length
+          ? `${pending.length} ${pending.length === 1 ? "request needs" : "requests need"} a decision`
+          : "The queue is clear",
+        sentence: pending.length
+          ? `The oldest has been waiting since ${new Date(pending[0].createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })} (${waitedFor(pending[0].createdAt).toLowerCase()}). Approving moves the day's arrival to the asked time; the machine punch is always kept.`
+          : "Nothing is waiting for you. Decided requests are in the ledger below.",
+        alert: overdue
+          ? {
+              text: `${overdue} ${overdue === 1 ? "has" : "have"} waited ${OVERDUE_DAYS} days or more`,
+              urgent: true,
+            }
+          : wouldStayLate
+            ? {
+                text: `${wouldStayLate} would still leave the day late if approved`,
+                urgent: true,
+              }
+            : null,
+      }
+    : {
+        headline: toFix.length
+          ? `${toFix.length} late ${toFix.length === 1 ? "day" : "days"} you can still fix`
+          : "Nothing left to fix",
+        sentence: `A late day can be asked about for ${MAX_AGE_DAYS} days. The machine punch is always kept; an approved time replaces it in every report.`,
+        alert:
+          toFix.length && toFix[0] <= 7
+            ? {
+                text:
+                  toFix[0] <= 0
+                    ? "The next one closes today"
+                    : `The next one closes in ${toFix[0]} ${toFix[0] === 1 ? "day" : "days"}`,
+                urgent: true,
+              }
+            : counts?.pending
+              ? {
+                  text: `${counts.pending} waiting for a decision`,
+                  urgent: false,
+                }
+              : null,
+      };
+
+  const ledgerList = isAdmin
+    ? (history.data?.requests ?? [])
+    : (mine.data ?? []);
 
   return (
-    <div className="space-y-6 stagger-children">
-      <SectionHeader
-        variant="attendance"
-        eyebrow="Attendance"
-        title="Time Change Requests"
-        description={
-          isAdmin
-            ? "Review requests to record a late arrival from an agreed time. The machine check-in is always kept."
-            : `Your late days from the last ${MAX_AGE_DAYS} days and the requests you have raised. Request a change right from the late day.`
-        }
-        illustration={sectionIllustration("attendance")}
+    <div className="space-y-7 pb-12">
+      <DeskHero
+        overline={isAdmin ? "Time changes - review" : "Time changes"}
+        headline={hero.headline}
+        sentence={hero.sentence}
+        alert={hero.alert}
+        counts={counts}
+        loading={loadingHero}
+        active={ledgerStatus}
+        onStatus={pickStatus}
       />
 
-      <section aria-label="Time change summary">
-        <StatCardRow tiles={tiles} fourUp={!isAdmin} />
-      </section>
-
-      {!isAdmin && (
-        <section className="space-y-2.5" aria-label="Late days">
-          <div className="flex min-w-0 items-center gap-2 px-1">
-            <ClockIcon className="h-4 w-4 shrink-0 text-gray-400" />
-            <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-              Late days
-            </h2>
-            <span className="text-xs text-gray-400">
-              Last {MAX_AGE_DAYS} days
-              {lateDays.length ? ` - ${lateDays.length} shown` : ""}
-            </span>
-          </div>
-          <LateDayList
-            entries={lateDays}
-            loading={lateHours.isLoading}
-            emptyMessage={
-              user?.employeeId
-                ? `Every check-in in the last ${MAX_AGE_DAYS} days was on time.`
-                : "Your account is not linked to a device ID yet, so there are no check-ins to show."
-            }
+      {isAdmin ? (
+        <>
+          <SectionMark
+            ref={queueRef}
+            index="01"
+            title="Needs a decision"
+            caption="Oldest first. Check what an approval does to the day before you decide."
           />
-        </section>
+          {pendingQueue.isLoading ? (
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: 3 }, (_, i) => (
+                <Shimmer key={i} className="h-[420px] w-full !rounded-[26px]" />
+              ))}
+            </div>
+          ) : pending.length === 0 ? (
+            <div className="deck-card !h-auto !p-6">
+              <EmptyNote
+                icon={InboxIcon}
+                title="No requests are waiting"
+                text="When someone asks for a time change it appears here as a ticket."
+              />
+            </div>
+          ) : (
+            <div className="grid auto-rows-fr gap-4 md:grid-cols-2 xl:grid-cols-3">
+              <AnimatePresence>
+                {pending.map((r, i) => (
+                  <DecisionTicket
+                    key={r.id}
+                    request={r}
+                    index={i}
+                    busy={busyId === r.id}
+                    own={Boolean(user?.id && r.employee?.id === user.id)}
+                    onApprove={() => handleReview(r, "approved")}
+                    onReject={() => handleReview(r, "rejected")}
+                  />
+                ))}
+              </AnimatePresence>
+            </div>
+          )}
+
+          <SectionMark
+            ref={ledgerRef}
+            index="02"
+            title="Decided"
+            caption="Every approved, rejected and withdrawn request. Open a line for the reason and the note."
+          />
+          <RequestLedger
+            title="Ledger"
+            caption="Newest first"
+            requests={ledger}
+            loading={history.isLoading}
+            withNames
+            status={ledgerStatus === "pending" ? "all" : ledgerStatus}
+            onStatus={setLedgerStatus}
+            counts={counts ?? {}}
+            statuses={["approved", "rejected", "cancelled"]}
+            busyId={busyId}
+            capped={
+              ledgerList.length >= LIST_LIMIT
+                ? `Showing the latest ${LIST_LIMIT}. Pick a status to narrow the list.`
+                : undefined
+            }
+            emptyText="Decided requests will be listed here."
+          />
+        </>
+      ) : (
+        <>
+          <SectionMark
+            index="01"
+            title="Fix a late day"
+            caption="Ask for a change straight from the day it is about."
+          />
+          <FixList
+            entries={lateDays}
+            requests={mine.data ?? []}
+            loading={lateHours.isLoading || mine.isLoading}
+            linked={Boolean(user?.employeeId)}
+          />
+
+          <SectionMark
+            ref={ledgerRef}
+            index="02"
+            title="My requests"
+            caption="What you asked for and what came of it"
+          />
+          <RequestLedger
+            title="My requests"
+            caption="Newest first. Open a line for the reason and the reply."
+            requests={ledger}
+            loading={mine.isLoading}
+            withNames={false}
+            status={ledgerStatus}
+            onStatus={setLedgerStatus}
+            counts={counts ?? {}}
+            busyId={busyId}
+            onCancel={handleCancel}
+            emptyText="Use Request a change on a late day above to raise one."
+          />
+        </>
       )}
-
-      <section className="space-y-2.5">
-        <div className="flex flex-col gap-2.5 px-1 sm:flex-row sm:items-center sm:gap-3">
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <PencilSquareIcon className="h-4 w-4 shrink-0 text-gray-400" />
-            <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-              {isAdmin ? "Requests" : "My requests"}
-            </h2>
-            <span className="text-xs text-gray-400">
-              {requests.length} shown
-            </span>
-          </div>
-          <div className="w-full sm:w-[190px]">
-            <Select
-              value={status}
-              onChange={setStatus}
-              options={STATUS_OPTIONS}
-              placeholder="Filter by status"
-            />
-          </div>
-        </div>
-
-        <TimeChangeTable
-          requests={requests}
-          loading={loading}
-          showEmployee={isAdmin}
-          onReview={isAdmin ? handleReview : undefined}
-          onCancel={isAdmin ? undefined : handleCancel}
-          busyId={busyId}
-          emptyMessage={
-            isAdmin
-              ? status === "pending"
-                ? "No requests are waiting for a decision."
-                : "When someone requests a time change it will appear here."
-              : "Use Request time change on a late day above to raise one."
-          }
-        />
-      </section>
 
       <Modal
         open={Boolean(rejecting)}

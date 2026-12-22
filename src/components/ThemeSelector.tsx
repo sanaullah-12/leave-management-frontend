@@ -1,28 +1,9 @@
 import React from "react";
 import { SunIcon, MoonIcon, ComputerDesktopIcon } from "@heroicons/react/24/outline";
-import { CheckIcon } from "@heroicons/react/24/solid";
 import { useTheme } from "../context/ThemeContext";
-import type { Accent, ThemeMode } from "../context/ThemeContext";
+import ThemeVariantPicker from "./ThemeVariantPicker";
+import type { ThemeMode } from "../context/ThemeContext";
 
-/**
- * Appearance picker: the mode, then the accent.
- *
- * The accent section used to offer ten arbitrary hues. It offers three now,
- * and all three come from the brand mark, so the app and its logo are never
- * two unrelated colours.
- */
-/**
- * The three accents, in the order they are offered. The swatch is a token
- * rather than a hex: the ramps live in styles/tokens.css and a second copy
- * here would be one more thing to keep in step, which is how the previous
- * ten-colour picker ended up painting three swatches that no longer matched
- * the app.
- */
-const ACCENT_OPTIONS: { key: Accent; label: string; swatch: string }[] = [
-  { key: "orange", label: "Orange", swatch: "var(--swatch-orange)" },
-  { key: "blue", label: "Blue", swatch: "var(--swatch-blue)" },
-  { key: "green", label: "Green", swatch: "var(--swatch-green)" },
-];
 
 const MODES: {
   key: ThemeMode;
@@ -81,7 +62,7 @@ const ModePreview: React.FC<{ mode: ThemeMode }> = ({ mode }) => {
 };
 
 const ThemeSelector: React.FC<{ showPreview?: boolean }> = () => {
-  const { themeMode, setThemeMode, accent, setAccent } = useTheme();
+  const { themeMode, setThemeMode } = useTheme();
 
   return (
     <div className="space-y-8">
@@ -123,43 +104,11 @@ const ThemeSelector: React.FC<{ showPreview?: boolean }> = () => {
           })}
         </div>
       </section>
-
       <section>
         <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
-          Accent colour
+          Style
         </h3>
-        <div className="grid grid-cols-3 gap-3">
-          {ACCENT_OPTIONS.map((a) => {
-            const active = accent === a.key;
-            return (
-              <button
-                key={a.key}
-                onClick={() => setAccent(a.key)}
-                className={`flex items-center gap-3 rounded-xl border-2 p-3 text-left transition-all ${
-                  active
-                    ? "border-brand-500 bg-brand-500/10"
-                    : "border-gray-200 hover:border-gray-300 dark:border-gray-700 dark:hover:border-gray-600"
-                }`}
-              >
-                <span
-                  className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg"
-                  style={{ backgroundColor: a.swatch }}
-                >
-                  {active && <CheckIcon className="h-4 w-4 text-white" />}
-                </span>
-                <span
-                  className={`text-sm font-semibold ${
-                    active
-                      ? "text-gray-900 dark:text-white"
-                      : "text-gray-600 dark:text-gray-300"
-                  }`}
-                >
-                  {a.label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <ThemeVariantPicker layoutId="page-theme-variant" wide />
       </section>
     </div>
   );

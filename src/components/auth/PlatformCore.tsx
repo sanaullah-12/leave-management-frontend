@@ -2,7 +2,7 @@ import React from "react";
 import AppLogo from "../AppLogo";
 
 /**
- * The centre of the visualisation: the Nexora mark, the glow it sits in, and
+ * The centre of the visualisation: the Stafhive mark, the glow it sits in, and
  * two counter-rotating platform rings.
  *
  * Every animated element is its own node with no layout transform of its own -
@@ -55,7 +55,7 @@ const PlatformCore: React.FC = () => (
         data-hero="core"
         className="nx-core relative flex items-center justify-center rounded-full border border-white/15 bg-white/[0.07] shadow-2xl shadow-black/50 backdrop-blur-xl"
       >
-        <AppLogo size={62} />
+        <AppLogo size={62} tone="white" />
       </div>
     </div>
   </div>

@@ -18,7 +18,8 @@
                   is what lets the ~700 `gray-*`, `emerald-*`, `amber-*` and
                   `red-*` utilities already written into the components land
                   on the right value in both modes, with no `dark:` variant
-                  and no override rule.
+                  and no override rule. Every dark block also matches
+                  `html .dark`, a dark island inside a light page (7. SHELL).
 
      2. SEMANTIC  What the ramps MEAN: surface, text, border, brand, status,
                   interactive. New code should reach for these, because a
@@ -61,19 +62,23 @@
    against the page ground rather than the card, because that is the darker of
    the two backgrounds it lands on.
    ========================================================================== */
+/* Charcoal & Teal light neutrals. The named steps are the palette's own
+   values: 50 is the page, 200 the border, 400 muted text, 600 slate, 700 and
+   900 the two charcoals. Muted text clears 4.5:1 on the page (4.6) and on a
+   card (5.0). */
 :root {
-  --gray-25:  252 252 253;
-  --gray-50:  247 248 250;
-  --gray-100: 241 243 247;
-  --gray-200: 228 231 238;
-  --gray-300: 205 210 221;
-  --gray-400: 102 109 121;  /* muted text     - 5.2:1 on a card, 4.6:1 on the page */
-  --gray-500: 92 99 113;    /* secondary text - 6.0:1 */
-  --gray-600: 69 77 91;     /* strong text    - 8.5:1 */
-  --gray-700: 56 65 80;
-  --gray-800: 36 43 56;
-  --gray-900: 19 25 36;
-  --gray-950: 8 12 20;
+  --gray-25:  249 251 251;  /* #F9FBFB */
+  --gray-50:  243 246 246;  /* #F3F6F6 page background */
+  --gray-100: 234 239 240;  /* #EAEFF0 */
+  --gray-200: 221 229 230;  /* #DDE5E6 border, dividers, inputs */
+  --gray-300: 195 207 209;  /* #C3CFD1 line */
+  --gray-400: 95 115 121;   /* #5F7379 muted text: labels, hints */
+  --gray-500: 76 99 105;    /* #4C6369 secondary text */
+  --gray-600: 58 85 96;     /* #3A5560 slate: secondary buttons, icons */
+  --gray-700: 44 59 66;     /* #2C3B42 charcoal 700 */
+  --gray-800: 37 50 56;     /* #253238 */
+  --gray-900: 30 42 47;     /* #1E2A2F charcoal 900: headings, body */
+  --gray-950: 18 26 29;     /* #121A1D */
 }
 
 /* ==========================================================================
@@ -109,98 +114,94 @@
    rung apart rather than both pushed to the same safe value, because
    collapsing them would buy contrast by deleting a rung of the hierarchy.
    ========================================================================== */
-html.dark {
-  --gray-25:  250 250 251;
-  --gray-50:  244 244 246;
-  --gray-100: 237 237 239;  /* primary text */
-  --gray-200: 212 212 218;
-  --gray-300: 169 169 176;  /* secondary text */
-  --gray-400: 139 139 147;  /* muted text     - 5.4:1 on a card */
-  --gray-500: 130 130 139;  /* faint text     - 4.8:1 on a card */
-  --gray-600: 52 52 58;     /* strong border, filled track */
-  --gray-700: 35 35 39;     /* default border, hover fill, input */
-  --gray-800: 20 20 23;     /* card */
-  --gray-900: 11 11 13;     /* page ground */
-  --gray-950: 9 9 11;       /* sunken */
+/* Charcoal & Teal dark. Page #12191C under a #1B2529 card, #2C3B42 borders,
+   all from the palette. Text steps measured on the card: 100 13.3:1,
+   300 8.6:1, 400 6.2:1, 500 4.8:1. */
+html.dark,
+html .dark {
+  --gray-25:  247 249 249;
+  --gray-50:  240 244 244;
+  --gray-100: 232 238 239;  /* #E8EEEF primary text */
+  --gray-200: 208 218 220;  /* #D0DADC */
+  --gray-300: 181 195 199;  /* #B5C3C7 secondary text */
+  --gray-400: 147 166 171;  /* #93A6AB muted text */
+  --gray-500: 126 146 152;  /* #7E9298 faint text */
+  --gray-600: 58 77 85;     /* #3A4D55 strong border, filled track */
+  --gray-700: 44 59 66;     /* #2C3B42 default border, hover fill, input */
+  --gray-800: 27 37 41;     /* #1B2529 card */
+  --gray-900: 18 25 28;     /* #12191C page ground */
+  --gray-950: 13 19 21;     /* #0D1315 sunken */
 }
 
 /* ==========================================================================
-   1c. BRAND RAMPS - the three accents
+   1c. BRAND RAMP - Teal, with Charcoal
    --------------------------------------------------------------------------
-   Three ramps, selected by an `accent-<name>` class that ThemeContext puts on
-   <html>. Orange is the default and the two others are the brand mark's own
-   colours, lifted straight off the gradient stops in NexoraLoaderMark: the
-   blue is #3E5BF6 and the green is #08AF6C. That is the whole vocabulary, and
-   it is deliberately small.
+   One brand colour: Teal, set against Charcoal (the sidebar, top bar and deep
+   surfaces). The palette's own steps land here:
 
-   The app used to ship ten accents (blue, purple, pink, violet, indigo,
-   orange, teal, bronze, mint, black), which is a different thing from three.
-   At ten, every surface built on the brand - the sidebar, the section
-   banners, the charts - had to hold up in ten arbitrary hues, so each was
-   tuned for the worst case and none was tuned for the product. At three, all
-   of them come from the mark, so there is no case where the accent and the
-   logo are two unrelated colours.
+     600  #2BA59B  the primary: buttons, links, the active nav row.
+     700  #1F8A81  primary hover.
+     500  #3BBDB2  the primary on a dark ground (dark mode's accent).
+     100  #D5F0ED  selected rows, active tab background.
+      50  #EDF8F7  subtle highlights.
 
-   WHICH RUNG DOES WHAT
+   The palette names its primary teal-500; it sits at 600 here because 600 is
+   the step this app's components fill buttons with and 700 the step they
+   hover to. White on the primary is 3.0:1, so a white label on it must be
+   bold or large; brand-coloured body text uses 800 (6.0:1 on white).
 
-     500  the live accent, and the one the product reads as. Chart strokes,
-          the active nav mark, icons, the focus ring, the KPI arrow.
-     600  solid fills under white label text.
-     700  accent-coloured TEXT in light mode; 300 is its dark-mode twin.
-
-   The 500s are bright on purpose. An earlier pass set orange 500/600 to
-   #F26B1F / #CB4C06, picked so white on the fill cleared 4.5:1 - which it did,
-   at the cost of a rust-brown button. These are a rung up. White on the orange
-   fill now sits at about 3.4:1, under the AA threshold for 13px label text,
-   which is the trade the brightness costs; the blue (5.2:1) and the green
-   (5.0:1) both clear it, because blue and green can be bright and dark at once
-   and orange cannot. Accent-coloured text is unaffected either way - it comes
-   off 700/300, not off the fill.
-
-   `--blue-*` is an alias of the active ramp, not a second palette. The
-   Tailwind scale named `blue` has been the brand scale in this codebase for a
-   long time and is spelled that way in several hundred class names; renaming
-   the utility would touch every file for no visual change. New code should
-   write `brand-*`, which is the same colour with an honest name.
+   `--blue-*` is an alias of this ramp. New code should write `brand-*`.
+   The accent-* selectors stay so a browser with a saved accent class still
+   lands on the one brand colour.
    ========================================================================== */
 :root,
-html.accent-orange {
-  --brand-25:  255 247 240; --brand-50:  255 240 229; --brand-100: 255 226 204;
-  --brand-200: 255 201 158; --brand-300: 255 173 112; --brand-400: 255 145 71;
-  --brand-500: 255 122 47;  --brand-600: 237 95 12;   --brand-700: 194 76 10;
-  --brand-800: 156 62 12;   --brand-900: 128 52 14;   --brand-950: 71 27 7;
-}
-
-/* The mark's blue stop, #3E5BF6, as the 600. */
-html.accent-blue {
-  --brand-25:  245 247 255; --brand-50:  238 242 255; --brand-100: 222 229 255;
-  --brand-200: 195 206 255; --brand-300: 158 175 255; --brand-400: 122 142 255;
-  --brand-500: 91 116 255;  --brand-600: 62 91 246;   --brand-700: 45 68 206;
-  --brand-800: 39 57 166;   --brand-900: 36 51 130;   --brand-950: 22 30 79;
-}
-
-/* The mark's green stops: #2FC98D is the 400 and #08AF6C the 500, so the logo
-   and the accent are the same colour rather than two greens. The solid fill
-   sits a rung below both - a green bright enough to be the mark is not one
-   white text can stand on. */
+html.accent-blue,
+html.accent-purple,
+html.accent-orange,
 html.accent-green {
-  --brand-25:  240 253 247; --brand-50:  232 251 242; --brand-100: 202 246 225;
-  --brand-200: 152 236 198; --brand-300: 96 220 166;  --brand-400: 47 201 141;
-  --brand-500: 8 175 108;   --brand-600: 6 128 78;    --brand-700: 6 105 65;
-  --brand-800: 8 84 53;     --brand-900: 8 69 45;     --brand-950: 3 40 26;
+  --brand-25:  245 251 250; --brand-50:  237 248 247; --brand-100: 213 240 237;
+  --brand-200: 172 224 218; --brand-300: 127 205 197; --brand-400: 92 196 186;
+  --brand-500: 59 189 178;  --brand-600: 43 165 155;  --brand-700: 31 138 129;
+  --brand-800: 27 111 104;  --brand-900: 24 90 85;    --brand-950: 14 54 51;
 }
 
-/* The picker has to paint all three at once, and only the active one is on
-   <html>. These are the 600 of each ramp above, declared where the ramps are
-   so the swatch and the app cannot disagree. */
+/* The palette's named colours, as channels so an alpha can be applied.
+   Charcoal is the shell (sidebar, top bar, the deep card on the dashboard);
+   slate is for secondary buttons and icons. Dark mode drops charcoal 900 to
+   the palette's #0D1315 so the sidebar sits below the page. */
 :root {
-  --swatch-orange: rgb(237 95 12);
-  --swatch-blue:   rgb(62 91 246);
-  --swatch-green:  rgb(6 128 78);
+  --charcoal-900: 30 42 47;  /* #1E2A2F */
+  --charcoal-700: 44 59 66;  /* #2C3B42 */
+  --slate-600: 58 85 96;     /* #3A5560 */
+  --slate-400: 107 133 144;  /* #6B8590 */
+
+  /* Charts, in this order. */
+  --chart-1: #2ba59b;
+  --chart-2: #3a5560;
+  --chart-3: #8fc9c3;
+  --chart-4: #c98a1a;
+  --chart-5: #9aaab0;
+}
+html.dark,
+html .dark {
+  --charcoal-900: 13 19 21;  /* #0D1315 */
+  /* Slate is too dark to read as a series on a dark ground; lifted. */
+  --chart-2: #8fa8b2;
+}
+
+/* Older names for the companions, pointed at the palette: Honey is now the
+   warning amber, Sky the info blue, Orchid the light chart teal, Navy the
+   charcoal. */
+:root {
+  --sky: 59 125 184;      /* #3B7DB8 info */
+  --orchid: 143 201 195;  /* #8FC9C3 chart 3 */
+  --gold: 201 138 26;     /* #C98A1A warning */
+  --navy: 30 42 47;       /* #1E2A2F charcoal */
 }
 
 /* The Tailwind scale named `blue` IS the brand scale. See the note above. */
-:root {
+:root,
+html .dark {
   --blue-25:  var(--brand-25);  --blue-50:  var(--brand-50);
   --blue-100: var(--brand-100); --blue-200: var(--brand-200);
   --blue-300: var(--brand-300); --blue-400: var(--brand-400);
@@ -212,63 +213,65 @@ html.accent-green {
 /* ==========================================================================
    1d. STATUS RAMPS
    --------------------------------------------------------------------------
-   Three hues, each declared once per mode.
+   Four hues: success, warning, danger and info. The first three each have
+   two spellings in the components - `emerald`/`green`, `amber`/`yellow`,
+   `red`/`rose` - and the Tailwind config points both at one ramp.
 
-   The app had grown two spellings for each of them - `emerald` and `green`
-   for success, `red` and `rose` for danger, `amber` and `yellow` for warning
-   - which is why an approved badge and a paid badge were different greens.
-   The Tailwind config now points all six names at the ramps below, so the
-   duplicates collapse without editing the ~800 class names that use them.
+   Each ramp is built on the palette's pair: the status colour sits at 500
+   and its background tint at 50, so `bg-emerald-50 text-emerald-700` is the
+   Approved badge and `bg-emerald-500` the dot beside it. Text on the tint
+   (700) clears 5:1 for all four.
 
-   The dark ramp is not the light one. A saturated hue on a dark ground reads
-   far brighter than its contrast number suggests, so the mid steps here are
-   pulled back in chroma, and the light steps - which are text on dark - are
-   softened well clear of neon.
+     success  #2E9E5B on #E3F4EA   Approved, Present
+     warning  #C98A1A on #FBF1DC   Pending, Late
+     danger   #D14B4B on #FBE6E6   Rejected, Absent
+     info     #3B7DB8 on #E4EEF7   Announcements, On leave
+
+   Dark mode keeps the hues and re-declares only the deep steps: 900 is the
+   palette's dark background tint, and the light steps (300) carry text.
    ========================================================================== */
 :root {
   /* success */
-  --success-25:  240 253 246; --success-50:  236 253 245; --success-100: 209 250 229;
-  --success-200: 167 243 208; --success-300: 110 231 183; --success-400: 52 199 149;
-  --success-500: 16 167 118;  --success-600: 5 137 97;    --success-700: 4 111 80;
-  --success-800: 6 89 66;     --success-900: 6 73 55;     --success-950: 2 43 32;
+  --success-25:  244 251 247; --success-50:  227 244 234; --success-100: 203 235 215;
+  --success-200: 165 219 186; --success-300: 116 196 148; --success-400: 75 176 115;
+  --success-500: 46 158 91;   --success-600: 38 134 77;   --success-700: 31 110 64;
+  --success-800: 26 88 53;    --success-900: 21 71 43;    --success-950: 11 40 24;
 
   /* warning */
-  --warning-25:  255 252 242; --warning-50:  255 250 235; --warning-100: 254 240 199;
-  --warning-200: 253 226 146; --warning-300: 250 199 76;  --warning-400: 237 165 23;
-  --warning-500: 209 133 8;   --warning-600: 178 104 7;   --warning-700: 148 80 11;
-  --warning-800: 122 64 16;   --warning-900: 102 53 17;   --warning-950: 58 28 6;
+  --warning-25:  253 249 239; --warning-50:  251 241 220; --warning-100: 247 228 186;
+  --warning-200: 240 207 136; --warning-300: 230 182 84;  --warning-400: 217 159 46;
+  --warning-500: 201 138 26;  --warning-600: 172 115 19;  --warning-700: 140 93 18;
+  --warning-800: 111 74 18;   --warning-900: 90 61 17;    --warning-950: 51 34 10;
 
   /* danger */
-  --danger-25:  254 247 247; --danger-50:  254 242 242; --danger-100: 254 226 226;
-  --danger-200: 254 202 202; --danger-300: 252 165 165; --danger-400: 243 110 110;
-  --danger-500: 226 72 72;   --danger-600: 203 46 46;   --danger-700: 170 35 35;
-  --danger-800: 141 32 32;   --danger-900: 118 31 31;   --danger-950: 66 15 15;
+  --danger-25:  254 246 246; --danger-50:  251 230 230; --danger-100: 247 210 210;
+  --danger-200: 240 175 175; --danger-300: 230 133 133; --danger-400: 220 100 100;
+  --danger-500: 209 75 75;    --danger-600: 185 59 59;    --danger-700: 154 48 48;
+  --danger-800: 124 40 40;    --danger-900: 99 34 34;     --danger-950: 58 19 19;
+
+  /* info */
+  --info-25:  245 249 253; --info-50:  228 238 247; --info-100: 207 224 240;
+  --info-200: 169 199 227; --info-300: 127 170 211; --info-400: 90 145 197;
+  --info-500: 59 125 184;  --info-600: 49 105 156;  --info-700: 41 86 127;
+  --info-800: 34 70 102;   --info-900: 28 58 84;    --info-950: 16 34 58;
 }
 
-html.dark {
-  --success-25:  236 253 245; --success-50:  222 247 236; --success-100: 190 240 219;
-  --success-200: 147 227 196; --success-300: 101 209 169; --success-400: 63 186 143;
-  --success-500: 36 158 117;  --success-600: 24 128 95;   --success-700: 20 102 77;
-  --success-800: 19 80 62;    --success-900: 18 64 51;    --success-950: 12 40 33;
-
-  --warning-25:  255 251 240; --warning-50:  253 245 228; --warning-100: 250 235 198;
-  --warning-200: 244 215 145; --warning-300: 235 190 92;  --warning-400: 221 163 52;
-  --warning-500: 196 136 30;  --warning-600: 165 110 22;  --warning-700: 136 89 20;
-  --warning-800: 109 72 21;   --warning-900: 89 59 20;    --warning-950: 53 34 12;
-
-  --danger-25:  255 245 245; --danger-50:  252 236 236; --danger-100: 250 216 216;
-  --danger-200: 245 184 184; --danger-300: 237 145 145; --danger-400: 227 110 110;
-  --danger-500: 211 82 82;   --danger-600: 185 60 60;   --danger-700: 154 47 47;
-  --danger-800: 125 41 41;   --danger-900: 103 37 37;   --danger-950: 60 21 21;
+html.dark,
+html .dark {
+  --success-700: 31 96 60;  --success-800: 26 70 48;  --success-900: 24 51 42;  --success-950: 15 34 27;
+  --warning-700: 120 84 22; --warning-800: 84 62 22;  --warning-900: 58 46 20;  --warning-950: 38 30 13;
+  --danger-700: 128 46 46;  --danger-800: 86 38 38;   --danger-900: 58 30 30;   --danger-950: 38 20 20;
+  --info-700: 38 78 115;    --info-800: 32 58 82;     --info-900: 26 44 61;     --info-950: 17 29 41;
 }
 
 /* ==========================================================================
    2a. SEMANTIC TOKENS - light
    ========================================================================== */
-:root {
+:root,
+html .dark {
   /* --- surfaces ---------------------------------------------------------- */
   --surface-sunken:   rgb(var(--gray-100));
-  --surface-base:     #eef1f6;
+  --surface-base:     #f3f6f6;
   --surface-raised:   #ffffff;
   --surface-overlay:  #ffffff;
   --surface-hover:    rgb(var(--gray-100));
@@ -290,8 +293,8 @@ html.dark {
   --border-strong:  rgb(var(--gray-300));
 
   /* --- brand -------------------------------------------------------------
-     In light mode the brand sits at 600: dark enough to carry white text on a
-     solid fill, saturated enough to be unmistakably the action on the page.
+     In light mode the brand sits at 600, the palette's primary teal, and
+     hovers to 700, the palette's primary hover.
      The `soft` pair is what a brand-tinted surface uses, and it is a tint of
      the page rather than a block of colour - a card is not an advert. */
   --brand:          rgb(var(--brand-600));
@@ -304,78 +307,76 @@ html.dark {
      --brand is an accent - a dot, an icon, a border, a line of brand-coloured
      text - so in dark mode it has to move up the ramp to stay visible. A fill
      under white text has the opposite requirement: move it up and the white
-     stops being readable. Dark mode was using brand-500 for both, which put
-     white-on-brand at 3.6:1 on the default theme and 2.9:1 on Teal.
+     stops being readable.
 
-     600 is the lightest step at which white clears 4.5:1 on all ten schemes
-     (the four warm ramps are nudged a shade above for exactly this), and
-     hover/active go DOWN rather than up, so the contrast only ever improves
-     as the control is engaged. */
+     White on 600 is 3.0:1, the palette's own pairing: enough for a bold or
+     large label, not for small body text. Hover and active go DOWN the ramp
+     (4.2:1, then 6.0:1), so contrast only improves as the control is engaged.
+     Brand-coloured text uses --brand-text (800, 6.0:1 on white). */
   --brand-solid:        rgb(var(--brand-600));
   --brand-solid-hover:  rgb(var(--brand-700));
   --brand-solid-active: rgb(var(--brand-800));
   --brand-soft:     rgb(var(--brand-500) / 0.10);
   --brand-softer:   rgb(var(--brand-500) / 0.05);
   --brand-border:   rgb(var(--brand-500) / 0.28);
-  --brand-text:     rgb(var(--brand-700));
+  --brand-text:     rgb(var(--brand-800));
   --brand-contrast: #ffffff;
 
   /* --- status ------------------------------------------------------------ */
-  --success:        rgb(var(--success-600));
-  --success-soft:   rgb(var(--success-500) / 0.10);
+  --success:        rgb(var(--success-500));
+  --success-soft:   rgb(var(--success-50));
   --success-border: rgb(var(--success-500) / 0.28);
   --success-text:   rgb(var(--success-700));
 
-  --warning:        rgb(var(--warning-600));
-  --warning-soft:   rgb(var(--warning-500) / 0.12);
+  --warning:        rgb(var(--warning-500));
+  --warning-soft:   rgb(var(--warning-50));
   --warning-border: rgb(var(--warning-500) / 0.30);
   --warning-text:   rgb(var(--warning-700));
 
-  --danger:         rgb(var(--danger-600));
-  --danger-soft:    rgb(var(--danger-500) / 0.10);
+  --danger:         rgb(var(--danger-500));
+  --danger-soft:    rgb(var(--danger-50));
   --danger-border:  rgb(var(--danger-500) / 0.28);
   --danger-text:    rgb(var(--danger-700));
 
-  --info:           var(--brand);
-  --info-soft:      var(--brand-soft);
-  --info-border:    var(--brand-border);
-  --info-text:      var(--brand-text);
+  --info:           rgb(var(--info-500));
+  --info-soft:      rgb(var(--info-50));
+  --info-border:    rgb(var(--info-500) / 0.28);
+  --info-text:      rgb(var(--info-700));
 
   /* --- categorical tones -------------------------------------------------
-     Not statuses. "On leave" and "working remotely" are kinds of day, not
-     verdicts on one, so they must not borrow success/warning/danger - and not
-     the brand either, or "on leave" would turn green on the Mint theme and
-     stop meaning anything. They are the only two hues in the app that are
-     deliberately outside both the brand and the status sets. */
-  --tone-leave:        rgb(14 116 144);
-  --tone-leave-soft:   rgb(14 116 144 / 0.10);
-  --tone-leave-text:   rgb(14 116 144);
-  --tone-remote:       rgb(76 63 199);
-  --tone-remote-soft:  rgb(76 63 199 / 0.10);
-  --tone-remote-text:  rgb(76 63 199);
+     Kinds of day, not verdicts on one, so neither borrows success, warning
+     or danger. On leave is the palette's info blue; working remotely is
+     slate, the one hue left that is neither brand nor status. */
+  --tone-leave:        rgb(var(--info-500));
+  --tone-leave-soft:   rgb(var(--info-50));
+  --tone-leave-text:   rgb(var(--info-700));
+  --tone-remote:       rgb(var(--slate-600));
+  --tone-remote-soft:  rgb(var(--slate-600) / 0.10);
+  --tone-remote-text:  rgb(var(--slate-600));
 
   /* --- interactive ------------------------------------------------------- */
-  --focus-ring:        rgb(var(--brand-500) / 0.45);
+  --focus-ring:        rgb(var(--brand-600) / 0.35);
   --focus-ring-offset: var(--surface-raised);
-  --selected:          rgb(var(--brand-500) / 0.12);
+  --selected:          rgb(var(--brand-100));
   --overlay-scrim:     rgb(var(--gray-950) / 0.45);
 
   /* --- elevation ---------------------------------------------------------
      Three steps, all tinted with the neutral rather than pure black, because
      a black shadow on a cool ground reads as dirt. */
-  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.05);
-  --shadow-md: 0 1px 2px rgb(16 24 40 / 0.05), 0 4px 10px -2px rgb(16 24 40 / 0.07);
-  --shadow-lg: 0 2px 4px rgb(16 24 40 / 0.05), 0 12px 28px -6px rgb(16 24 40 / 0.12);
+  --shadow-sm: 0 1px 2px rgb(var(--charcoal-900) / 0.06);
+  --shadow-md: 0 1px 3px rgb(var(--charcoal-900) / 0.1), 0 1px 2px -1px rgb(var(--charcoal-900) / 0.08);
+  --shadow-lg: 0 10px 28px -8px rgb(var(--charcoal-900) / 0.18), 0 2px 6px -2px rgb(var(--charcoal-900) / 0.08);
 }
 
 /* ==========================================================================
    2b. SEMANTIC TOKENS - dark
    ========================================================================== */
-html.dark {
+html.dark,
+html .dark {
   --surface-sunken:   rgb(var(--gray-950));
   --surface-base:     rgb(var(--gray-900));
   --surface-raised:   rgb(var(--gray-800));
-  --surface-overlay:  rgb(var(--gray-700));
+  --surface-overlay:  #233036;
   --surface-hover:    rgb(var(--gray-700));
   --surface-active:   rgb(var(--gray-600));
   --surface-input:    rgb(var(--gray-700) / 0.55);
@@ -398,52 +399,52 @@ html.dark {
   /* The brand moves UP the ramp in dark mode rather than keeping its light
      value. `brand-600` is a solid fill under white text on a white page; on a
      dark ground the same colour is a dim smudge, and brand-coloured TEXT at
-     600 fails contrast outright. So as an ACCENT: 500 marks, 400 hovers, 300
-     letters. Solid fills under white text are a separate token, below. */
+     600 fails contrast outright. So as an ACCENT: 500 marks (the palette's dark
+     primary), 600 hovers, 300 letters. Solid fills under white text are a separate token, below. */
   --brand:          rgb(var(--brand-500));
-  --brand-hover:    rgb(var(--brand-400));
-  --brand-active:   rgb(var(--brand-300));
+  --brand-hover:    rgb(var(--brand-600));
+  --brand-active:   rgb(var(--brand-700));
   /* Unchanged from light on purpose - see the note there. */
   --brand-solid:        rgb(var(--brand-600));
   --brand-solid-hover:  rgb(var(--brand-700));
   --brand-solid-active: rgb(var(--brand-800));
-  --brand-soft:     rgb(var(--brand-400) / 0.14);
-  --brand-softer:   rgb(var(--brand-400) / 0.07);
-  --brand-border:   rgb(var(--brand-400) / 0.30);
+  --brand-soft:     rgb(var(--brand-500) / 0.14);
+  --brand-softer:   rgb(var(--brand-500) / 0.07);
+  --brand-border:   rgb(var(--brand-500) / 0.30);
   --brand-text:     rgb(var(--brand-300));
   --brand-contrast: #ffffff;
 
   --success:        rgb(var(--success-500));
-  --success-soft:   rgb(var(--success-400) / 0.14);
+  --success-soft:   rgb(var(--success-900));
   --success-border: rgb(var(--success-400) / 0.30);
   --success-text:   rgb(var(--success-300));
 
   --warning:        rgb(var(--warning-500));
-  --warning-soft:   rgb(var(--warning-400) / 0.14);
+  --warning-soft:   rgb(var(--warning-900));
   --warning-border: rgb(var(--warning-400) / 0.30);
   --warning-text:   rgb(var(--warning-300));
 
   --danger:         rgb(var(--danger-500));
-  --danger-soft:    rgb(var(--danger-400) / 0.14);
+  --danger-soft:    rgb(var(--danger-900));
   --danger-border:  rgb(var(--danger-400) / 0.30);
   --danger-text:    rgb(var(--danger-300));
 
-  --info:           var(--brand);
-  --info-soft:      var(--brand-soft);
-  --info-border:    var(--brand-border);
-  --info-text:      var(--brand-text);
+  --info:           rgb(var(--info-400));
+  --info-soft:      rgb(var(--info-900));
+  --info-border:    rgb(var(--info-400) / 0.30);
+  --info-text:      rgb(var(--info-300));
 
-  /* Lifted and desaturated for a dark ground, like the status hues above. */
-  --tone-leave:        rgb(71 191 222);
-  --tone-leave-soft:   rgb(71 191 222 / 0.14);
-  --tone-leave-text:   rgb(125 211 235);
-  --tone-remote:       rgb(139 130 240);
-  --tone-remote-soft:  rgb(139 130 240 / 0.14);
-  --tone-remote-text:  rgb(173 167 246);
+  /* Lifted for a dark ground: the light steps would sink into the card. */
+  --tone-leave:        rgb(var(--info-400));
+  --tone-leave-soft:   rgb(var(--info-900));
+  --tone-leave-text:   rgb(var(--info-200));
+  --tone-remote:       rgb(143 168 178);
+  --tone-remote-soft:  rgb(143 168 178 / 0.14);
+  --tone-remote-text:  rgb(181 199 206);
 
-  --focus-ring:        rgb(var(--brand-400) / 0.55);
+  --focus-ring:        rgb(var(--brand-500) / 0.45);
   --focus-ring-offset: var(--surface-raised);
-  --selected:          rgb(var(--brand-400) / 0.16);
+  --selected:          #1c3b3a;
   --overlay-scrim:     rgb(0 0 0 / 0.62);
 
   /* Dark shadows go deeper but never opaque. A shadow's job here is to say
@@ -462,7 +463,8 @@ html.dark {
    these exist so the ~150 call sites that already use them did not have to be
    rewritten in order to pick up the corrected palette.
    ========================================================================== */
-:root {
+:root,
+html .dark {
   --app-bg:           var(--surface-base);
   --card-surface:     var(--surface-raised);
   --surface:          var(--surface-base);
@@ -502,7 +504,8 @@ html.dark {
    Dark mode drops another rung. A banner that keeps its light-mode
    saturation on a dark page does not look branded, it looks lit.
    -------------------------------------------------------------------------- */
-:root {
+:root,
+html .dark {
   --banner-from: rgb(var(--brand-800));
   --banner-mid: rgb(var(--brand-700));
   --banner-tint-opacity: 0.5;
@@ -513,7 +516,8 @@ html.dark {
    as a lit panel dropped onto an unlit product. It sits on the card rung
    instead, with the section tint left just strong enough to tell two screens
    apart. */
-html.dark {
+html.dark,
+html .dark {
   --banner-from: rgb(var(--gray-900));
   --banner-mid: rgb(var(--gray-800));
   --banner-tint-opacity: 0.22;
@@ -550,13 +554,14 @@ html.dark {
    marking the active nav row is a lighter pill. So the wash flattens to a
    single colour, and the hairline on its edge does the separating.
    ========================================================================== */
-:root {
-  --sidebar-bg: var(--surface-raised);
-  --sidebar-top: var(--surface-raised);
-  --sidebar-foot: var(--surface-raised);
+:root,
+html .dark {
+  --sidebar-bg: var(--surface-base);
+  --sidebar-top: var(--surface-base);
+  --sidebar-foot: var(--surface-base);
   --sidebar-wash: linear-gradient(180deg, var(--sidebar-bg), var(--sidebar-bg));
   --sidebar-border: var(--border-default);
-  --sidebar-field: rgb(var(--gray-100));
+  --sidebar-field: #ffffff;
 
   /* Ink. `fg` is a nav row at rest, `strong` is a heading or the row you are
      on, and the two below it are the label and timestamp tiers. */
@@ -567,10 +572,10 @@ html.dark {
 
   /* State. The active row is the one place on the rail that carries the
      accent, which is what makes it findable without a second cue. */
-  --sidebar-active: var(--brand-soft);
+  --sidebar-active: rgb(var(--brand-100));
   --sidebar-active-fg: var(--brand-text);
-  --sidebar-active-shadow: inset 0 0 0 1px var(--brand-border);
-  --sidebar-hover: var(--surface-hover);
+  --sidebar-active-shadow: inset 0 0 0 1px rgb(var(--gray-300));
+  --sidebar-hover: rgb(41 45 52 / 0.07);
   /* A section left expanded but not the current route. Deliberately weaker
      than `--sidebar-active`: with several sections open, one weight for both
      made half the panel look selected. */
@@ -592,25 +597,26 @@ html.dark {
   --sidebar-grain: none;
 }
 
-html.dark {
+html.dark,
+html .dark {
   --sidebar-bg: rgb(var(--gray-900));
   --sidebar-top: rgb(var(--gray-900));
   --sidebar-foot: rgb(var(--gray-900));
   --sidebar-border: rgb(255 255 255 / 0.07);
   --sidebar-field: rgb(255 255 255 / 0.04);
 
-  --sidebar-fg: rgb(255 255 255 / 0.62);
-  --sidebar-fg-strong: rgb(255 255 255 / 0.95);
+  --sidebar-fg: rgb(196 198 204);
+  --sidebar-fg-strong: rgb(236 236 238);
   --sidebar-fg-muted: rgb(255 255 255 / 0.55);
   --sidebar-fg-faint: rgb(255 255 255 / 0.4);
 
   /* Neutral rather than brand-tinted. On a ground this dark a lifted pill
      reads as selection on its own, and an orange fill behind a nav label
      competes with the one orange thing on screen that matters. */
-  --sidebar-active: rgb(255 255 255 / 0.08);
-  --sidebar-active-fg: #ffffff;
-  --sidebar-active-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
-  --sidebar-hover: rgb(255 255 255 / 0.05);
+  --sidebar-active: rgb(var(--gray-950));
+  --sidebar-active-fg: rgb(var(--brand-300));
+  --sidebar-active-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.115);
+  --sidebar-hover: rgb(255 255 255 / 0.06);
   --sidebar-open: rgb(255 255 255 / 0.035);
   --sidebar-ring: rgb(255 255 255 / 0.12);
   --sidebar-mark: rgb(var(--brand-500));
@@ -638,7 +644,8 @@ html.dark {
    empty backdrop and diffuses nothing. What is left is the fill, and at glass
    alpha the content underneath reads straight through the menu text.
    ========================================================================== */
-:root {
+:root,
+html .dark {
   --glass-fill:        rgb(255 255 255 / 0.92);
   --glass-fill-strong: rgb(255 255 255 / 0.98);
   --panel-fill:        rgb(255 255 255 / 0.96);
@@ -649,7 +656,8 @@ html.dark {
   --glass-blur:        blur(18px) saturate(150%);
 }
 
-html.dark {
+html.dark,
+html .dark {
   /* A white overlay rather than a dark one: it lightens whatever sits behind,
      which is what a pane of glass does, and it keeps working over content as
      well as over the app ground.
@@ -666,4 +674,91 @@ html.dark {
   --panel-fill:        rgb(var(--gray-700) / 0.97);
   --glass-edge:        rgb(255 255 255 / 0.08);
   --glass-sheen:       inset 0 1px 0 rgb(255 255 255 / 0.05);
+}
+
+/* ==========================================================================
+   6. CANVAS AND PANES
+   --------------------------------------------------------------------------
+   The page ground is the palette's flat background: #F3F6F6 in light mode,
+   #12191C in dark. The glow layers are kept as hooks but carry no colour.
+   Panes and their shadows are inked with charcoal, never with the brand.
+   ========================================================================== */
+:root,
+html .dark {
+  --canvas-base:  rgb(var(--gray-50));
+  --canvas-glow-a: transparent;
+  --canvas-glow-b: transparent;
+  --canvas-glow-c: transparent;
+  --canvas-grid:   rgb(var(--charcoal-900) / 0.045);
+
+  --pane-fill:    linear-gradient(150deg, rgb(255 255 255 / 0.8) 0%, rgb(255 255 255 / 0.56) 100%);
+  --pane-solid:   #f9fbfb;                         /* the pane, flattened: rings and cut-outs */
+  --pane-edge:    rgb(255 255 255 / 0.85);
+  --pane-outline: rgb(var(--charcoal-900) / 0.06);
+  --pane-sheen:   inset 0 1px 0 rgb(255 255 255 / 0.95);
+  --pane-shadow:  0 1px 2px rgb(var(--charcoal-900) / 0.04), 0 22px 44px -26px rgb(var(--charcoal-900) / 0.28);
+  --pane-blur:    blur(22px) saturate(165%);
+  --pane-well:    rgb(var(--charcoal-900) / 0.035);   /* a row or track inside a pane */
+  --pane-hover:   rgb(255 255 255 / 0.75);
+  --pane-divider: rgb(var(--charcoal-900) / 0.07);
+
+  /* The one deep pane per screen: today's hive. */
+  --hero-from:  rgb(var(--charcoal-700));
+  --hero-to:    rgb(var(--charcoal-900));
+  --hero-glow:  rgb(var(--brand-500) / 0.3);
+  --hero-edge:  rgb(255 255 255 / 0.16);
+  --hero-shadow: 0 30px 60px -30px rgb(var(--charcoal-900) / 0.6);
+
+  /* The shell bar over scrolling content. */
+  --bar-fill: rgb(255 255 255 / 0.55);
+  --bar-edge: rgb(255 255 255 / 0.7);
+}
+
+html.dark,
+html .dark {
+  --canvas-base:  rgb(var(--gray-900));
+  --canvas-glow-a: transparent;
+  --canvas-glow-b: transparent;
+  --canvas-glow-c: transparent;
+  --canvas-grid:   rgb(255 255 255 / 0.035);
+
+  --pane-fill:    linear-gradient(150deg, rgb(255 255 255 / 0.065) 0%, rgb(255 255 255 / 0.025) 100%);
+  --pane-blur:    blur(22px) saturate(125%);
+  --pane-solid:   #1b2529;
+  --pane-edge:    rgb(255 255 255 / 0.09);
+  --pane-outline: rgb(0 0 0 / 0.2);
+  --pane-sheen:   inset 0 1px 0 rgb(255 255 255 / 0.07);
+  --pane-shadow:  0 1px 2px rgb(0 0 0 / 0.25), 0 26px 50px -28px rgb(0 0 0 / 0.75);
+  --pane-well:    rgb(255 255 255 / 0.04);
+  --pane-hover:   rgb(255 255 255 / 0.06);
+  --pane-divider: rgb(255 255 255 / 0.07);
+
+  --hero-from:  rgb(var(--brand-900) / 0.6);
+  --hero-to:    rgb(var(--charcoal-900) / 0.8);
+  --hero-glow:  rgb(var(--brand-500) / 0.16);
+  --hero-edge:  rgb(255 255 255 / 0.1);
+  --hero-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.8);
+
+  --bar-fill: rgb(var(--gray-900) / 0.55);
+  --bar-edge: rgb(255 255 255 / 0.06);
+}
+
+/* ==========================================================================
+   7. SHELL
+   --------------------------------------------------------------------------
+   The dark-mode charcoal for the sidebar and top bar is #0D1315; the More
+   sheet uses #1E2A2F in light mode.
+
+   The top bar and sidebar follow the mode (white in light mode, see
+   glass.css and midnight.css); `--shell-bg` is their dark-mode charcoal and
+   the More sheet's panel. It is declared on the root only, so anything still
+   marked `dark` inherits the mode's charcoal instead of re-deriving it.
+   ========================================================================== */
+:root {
+  --shell-bg: #1e2a2f;
+  --shell-edge: rgb(255 255 255 / 0.06);
+}
+
+html.dark {
+  --shell-bg: #0d1315;
 }

@@ -9,6 +9,7 @@ import { authAPI } from '../services/api';
 import { setTokens } from '../services/tokenStore';
 
 import Button from "../components/ui/Button";
+import { apiErrorMessage } from "../utils/apiError";
 interface VerifyInvitationForm {
   password: string;
   confirmPassword: string;
@@ -48,7 +49,7 @@ const VerifyInvitationPage: React.FC = () => {
         const response = await authAPI.getInvitation(token!);
         setInvitation(response.data.user);
       } catch (error: any) {
-        setError(error.response?.data?.message || 'Invalid invitation link');
+        setError(apiErrorMessage(error, 'Invalid invitation link'));
       } finally {
         setLoading(false);
       }
@@ -124,7 +125,7 @@ const VerifyInvitationPage: React.FC = () => {
       }, 2000);
 
     } catch (error: any) {
-      setError(error.response?.data?.message || 'Failed to verify invitation');
+      setError(apiErrorMessage(error, 'Failed to verify invitation'));
     } finally {
       setIsSubmitting(false);
     }

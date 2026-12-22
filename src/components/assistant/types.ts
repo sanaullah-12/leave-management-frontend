@@ -1,5 +1,5 @@
 /**
- * Nexora Assistant - domain types.
+ * Stafhive Assistant - domain types.
  *
  * These types are the contract between the four layers of the assistant:
  *

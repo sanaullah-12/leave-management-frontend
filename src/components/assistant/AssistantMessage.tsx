@@ -1,5 +1,5 @@
 /**
- * Nexora Assistant - a single transcript turn.
+ * Stafhive Assistant - a single transcript turn.
  *
  * Renders an {@link AssistantReply} and nothing else: it has no idea whether
  * the answer came from the static knowledge base or a model. That is the whole

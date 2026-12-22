@@ -46,46 +46,44 @@ const DashboardAnnouncements: React.FC = () => {
 
   return (
     <motion.section
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
+      /* Rises without fading: an opacity below 1 on a pane cuts its backdrop
+         blur off until the fade ends, and the glass would visibly snap in. */
+      initial={{ y: 12 }}
+      animate={{ y: 0 }}
       transition={{ duration: DUR.slow, ease: EASE.out }}
-      className="announce-attn overflow-hidden rounded-2xl bg-white dark:bg-gray-800/60"
+      className="glass p-5 sm:p-6"
     >
-      <div className="h-1 w-full" style={{ background: "var(--accent)" }} />
-      <div className="p-5">
+      <div>
         <header className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <span
-              className="grid h-9 w-9 place-items-center rounded-xl text-blue-600 dark:text-blue-400"
-            >
-              <MegaphoneIcon className="h-5 w-5" />
+          <div className="flex items-center gap-3">
+            <span className="glass-icon">
+              <MegaphoneIcon />
             </span>
             <div>
-              <h3 className="text-card-title font-bold text-gray-900 dark:text-white">
+              <h2 className="font-display text-[16px] font-bold tracking-[-0.015em] text-gray-900 dark:text-white">
                 Announcements
-              </h3>
-              <p className="text-xs text-gray-400 dark:text-gray-500">
+              </h2>
+              <p className="mt-0.5 text-[13px] text-gray-500 dark:text-gray-400">
                 Fresh updates from your team
               </p>
             </div>
           </div>
           <button
             onClick={() => navigate("/announcements")}
-            className="inline-flex items-center gap-1 text-sm font-semibold transition-colors hover:opacity-80"
-            style={{ color: "var(--accent)" }}
+            className="inline-flex items-center gap-1 text-[13px] font-semibold text-brand-700 transition-colors hover:text-brand-900 dark:text-brand-300 dark:hover:text-white"
           >
             View all <ArrowRightIcon className="h-4 w-4" />
           </button>
         </header>
 
-        <div className="mt-3 divide-y divide-gray-100 dark:divide-gray-700/50">
+        <div className="mt-3 divide-y divide-[var(--pane-divider)]">
           {items.map((a) => {
             const CategoryIcon = categoryIcon(a.category);
             return (
             <button
               key={a._id}
               onClick={() => navigate("/announcements")}
-              className="flex w-full items-start gap-3 py-3 text-left transition-colors hover:opacity-90"
+              className="-mx-2 flex w-[calc(100%+1rem)] items-start gap-3 rounded-xl px-2 py-3 text-left transition-colors hover:bg-[var(--pane-well)]"
             >
               <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg text-gray-500 dark:text-gray-400">
                 <CategoryIcon className="h-4 w-4" />

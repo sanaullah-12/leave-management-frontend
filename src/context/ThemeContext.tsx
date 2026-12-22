@@ -1,26 +1,37 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 /**
- * Two axes: light/dark, and a three-value accent.
+ * Light, dark or follow the system, plus a style (see ThemeVariant). The
+ * palette itself is fixed (Charcoal & Teal, see styles/tokens.css); a style
+ * only rearranges where its colours go.
  *
- * This context used to carry ten selectable accents (blue, purple, pink,
- * violet, indigo, orange, teal, bronze, mint, black). Ten is a palette someone
- * has to maintain; three is part of the identity. Orange is the default, and
- * the other two are the brand mark's own gradient stops (see
- * NexoraLoaderMark), so the accent and the logo are never two unrelated
- * colours. Each is an `accent-<name>` class on <html> that swaps the brand ramp
- * in styles/tokens.css - nothing else in the app knows which one is active.
- *
- * The old `theme-<name>` classes are stripped from <html> on load and the old
- * `colorScheme` key deleted, so a browser that last ran the previous build does
- * not keep painting a stale ramp from a class nothing removes any more.
+ * Classes and keys left by earlier theme systems are removed on load so a
+ * browser that ran a previous build does not keep painting a stale ramp.
  */
-export const ACCENTS = ["orange", "blue", "green"] as const;
-
-type Accent = (typeof ACCENTS)[number];
 type ThemeMode = "light" | "dark" | "auto";
 
-export type { Accent, ThemeMode };
+/**
+ * A style on top of the mode. Each one recombines the palette's own colours
+ * (styles/theme-variants.css) - no new hue is introduced by any of them.
+ */
+type ThemeVariant = "classic" | "charcoal" | "mist" | "deep";
+
+export type { ThemeMode, ThemeVariant };
+
+export const THEME_VARIANTS: ThemeVariant[] = [
+  "classic",
+  "charcoal",
+  "mist",
+  "deep",
+];
+
+const variantClass = (v: ThemeVariant) => `variant-${v}`;
 
 /**
  * Every class the previous theme system could have left on <html>, plus the
@@ -28,6 +39,10 @@ export type { Accent, ThemeMode };
  * legacy before the rest were retired.
  */
 const LEGACY_THEME_CLASSES = [
+  "accent-purple",
+  "accent-orange",
+  "accent-blue",
+  "accent-green",
   "theme-black",
   "theme-purple",
   "theme-blue",
@@ -47,8 +62,8 @@ interface ThemeContextType {
   toggleTheme: () => void;
   themeMode: ThemeMode;
   setThemeMode: (mode: ThemeMode) => void;
-  accent: Accent;
-  setAccent: (accent: Accent) => void;
+  variant: ThemeVariant;
+  setVariant: (variant: ThemeVariant) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -70,14 +85,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
     return "auto";
   });
 
-  const [accent, setAccentState] = useState<Accent>(() => {
+  const [variant, setVariantState] = useState<ThemeVariant>(() => {
     if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("accent");
-      if (saved && (ACCENTS as readonly string[]).includes(saved)) {
-        return saved as Accent;
-      }
+      const saved = localStorage.getItem("themeVariant") as ThemeVariant;
+      if (THEME_VARIANTS.includes(saved)) return saved;
     }
-    return "orange";
+    return "classic";
   });
 
   const [systemDark, setSystemDark] = useState<boolean>(prefersDark);
@@ -96,30 +109,103 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     window.document.documentElement.classList.remove(...LEGACY_THEME_CLASSES);
     localStorage.removeItem("colorScheme");
+    localStorage.removeItem("accent");
+    localStorage.removeItem("accentScheme");
   }, []);
 
   const isDark = themeMode === "dark" || (themeMode === "auto" && systemDark);
 
+  // Where the last click landed, so a theme change can grow out from the
+  // control that asked for it.
+  const lastPoint = useRef<{ x: number; y: number; at: number } | null>(null);
+  useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      lastPoint.current = { x: e.clientX, y: e.clientY, at: Date.now() };
+    };
+    window.addEventListener("pointerdown", onDown, true);
+    return () => window.removeEventListener("pointerdown", onDown, true);
+  }, []);
+
+  // A change of theme is revealed as a circle that grows from the click (or,
+  // without a recent click, from the top-right corner) until it covers the
+  // screen; what is moving on the page keeps moving. The first paint, an
+  // unchanged class and reduced motion switch at once. Browsers without view
+  // transitions fade colours instead (.theme-fade in index.css).
+  const painted = useRef(false);
   useEffect(() => {
     const root = window.document.documentElement;
+    const apply = () => {
+      root.classList.toggle("dark", isDark);
+      THEME_VARIANTS.forEach((v) =>
+        root.classList.toggle(variantClass(v), v === variant),
+      );
+    };
+    const changing =
+      root.classList.contains("dark") !== isDark ||
+      !root.classList.contains(variantClass(variant));
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+    };
 
-    root.classList.toggle("dark", isDark);
-    ACCENTS.forEach((a) => root.classList.remove(`accent-${a}`));
-    root.classList.add(`accent-${accent}`);
+    if (!painted.current || !changing || reduce) {
+      apply();
+    } else if (typeof doc.startViewTransition === "function") {
+      const p = lastPoint.current;
+      const recent = p && Date.now() - p.at < 2000;
+      const x = recent ? p.x : window.innerWidth - 40;
+      const y = recent ? p.y : 40;
+      const radius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y),
+      );
+      doc
+        .startViewTransition(apply)
+        .ready.then(() => {
+          root.animate(
+            {
+              clipPath: [
+                `circle(0px at ${x}px ${y}px)`,
+                `circle(${radius}px at ${x}px ${y}px)`,
+              ],
+            },
+            {
+              duration: 750,
+              easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+              pseudoElement: "::view-transition-new(root)",
+            },
+          );
+        })
+        .catch(() => {});
+    } else {
+      root.classList.add("theme-fade");
+      apply();
+      window.setTimeout(() => root.classList.remove("theme-fade"), 500);
+    }
+    painted.current = true;
 
     localStorage.setItem("themeMode", themeMode);
-    localStorage.setItem("accent", accent);
-  }, [isDark, themeMode, accent]);
+    localStorage.setItem("themeVariant", variant);
+  }, [isDark, themeMode, variant]);
 
   const toggleTheme = () =>
     setThemeModeState((prev) => (prev === "dark" ? "light" : "dark"));
 
   const setThemeMode = (mode: ThemeMode) => setThemeModeState(mode);
-  const setAccent = (next: Accent) => setAccentState(next);
+  const setVariant = (v: ThemeVariant) => setVariantState(v);
 
   return (
     <ThemeContext.Provider
-      value={{ isDark, toggleTheme, themeMode, setThemeMode, accent, setAccent }}
+      value={{
+        isDark,
+        toggleTheme,
+        themeMode,
+        setThemeMode,
+        variant,
+        setVariant,
+      }}
     >
       {children}
     </ThemeContext.Provider>

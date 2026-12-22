@@ -17,7 +17,7 @@ import {
 /**
  * The onboarding story.
  *
- * Five scenes, one per thing a new person actually opens Nexora to do. Each is
+ * Five scenes, one per thing a new person actually opens Stafhive to do. Each is
  * a character rather than a screenshot: a screenshot of a dashboard means
  * nothing to somebody who has never seen the data in it, and it dates the
  * moment the UI moves. A character saying the one sentence that matters

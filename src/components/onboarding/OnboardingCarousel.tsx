@@ -99,7 +99,7 @@ export const OnboardingCarousel: React.FC<OnboardingCarouselProps> = ({
           </button>
 
           <p className="text-[15px] font-bold text-gray-900 dark:text-white">
-            Nexora
+            Stafhive
           </p>
 
           <button

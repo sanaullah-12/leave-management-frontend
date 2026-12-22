@@ -10,8 +10,8 @@ import AppLogo from "../AppLogo";
 import { GradientText, Reveal, GlowOrb } from "./primitives";
 
 /* ============================================================
-   "The Nexora way" - work in context.
-   A pinned scene: the Nexora core sits dead-centre while six real
+   "The Stafhive way" - work in context.
+   A pinned scene: the Stafhive core sits dead-centre while six real
    HR product cards fly INTO the core as you scroll down (and back
    OUT as you scroll up) - a scroll-scrubbed radial convergence.
    Everything, unified into one living core.
@@ -105,7 +105,7 @@ const HrCharacter: React.FC = () => {
         >
           <defs>
             <linearGradient id="jacketGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#6E86FF" />
+              <stop offset="0%" stopColor="#3B82F6" />
               <stop offset="100%" stopColor="#3547D6" />
             </linearGradient>
             <linearGradient id="pantsGrad" x1="0" y1="0" x2="0" y2="1">
@@ -113,12 +113,12 @@ const HrCharacter: React.FC = () => {
               <stop offset="100%" stopColor="#1D2766" />
             </linearGradient>
             <linearGradient id="capGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#3E5BF6" />
+              <stop offset="0%" stopColor="#1D4ED8" />
               <stop offset="100%" stopColor="#26327A" />
             </linearGradient>
             <linearGradient id="visorGrad" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#3E5BF6" />
-              <stop offset="100%" stopColor="#2FC98D" />
+              <stop offset="0%" stopColor="#1D4ED8" />
+              <stop offset="100%" stopColor="#38BDF8" />
             </linearGradient>
             <linearGradient id="skinGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#FBD3AA" />
@@ -161,8 +161,8 @@ const HrCharacter: React.FC = () => {
           {/* collar */}
           <path d="M110 178 C110 198 126 210 150 210 C174 210 190 198 190 178 Z" fill="#2B3A8F" opacity="0.9" />
           {/* jacket piping */}
-          <use href="#piping" stroke="#2FC98D" strokeWidth="3" strokeLinecap="round" fill="none" opacity="0.85" />
-          <use href="#piping" stroke="#2FC98D" strokeWidth="3" strokeLinecap="round" fill="none" opacity="0.85" transform="matrix(-1 0 0 1 300 0)" />
+          <use href="#piping" stroke="#38BDF8" strokeWidth="3" strokeLinecap="round" fill="none" opacity="0.85" />
+          <use href="#piping" stroke="#38BDF8" strokeWidth="3" strokeLinecap="round" fill="none" opacity="0.85" transform="matrix(-1 0 0 1 300 0)" />
 
           {/* badge */}
           <rect x="130" y="250" width="40" height="30" rx="6" fill="#FFFFFF" />
@@ -182,8 +182,8 @@ const HrCharacter: React.FC = () => {
 
           {/* headset band + ear cups */}
           <path d="M100 92 C100 50 200 50 200 92" stroke="#26327A" strokeWidth="7" strokeLinecap="round" fill="none" />
-          <rect x="86" y="92" width="20" height="34" rx="9" fill="#3E5BF6" />
-          <rect x="194" y="92" width="20" height="34" rx="9" fill="#3E5BF6" />
+          <rect x="86" y="92" width="20" height="34" rx="9" fill="#1D4ED8" />
+          <rect x="194" y="92" width="20" height="34" rx="9" fill="#1D4ED8" />
 
           {/* visor / goggles */}
           <rect x="106" y="92" width="88" height="28" rx="14" fill="url(#visorGrad)" />
@@ -199,7 +199,7 @@ const HrCharacter: React.FC = () => {
             </g>
           )}
         </svg>
-        {/* Nexora mark on the badge */}
+        {/* Stafhive mark on the badge */}
         <div className="absolute" style={{ left: "50%", top: "300px", transform: "translate(-50%, -50%)" }}>
           <AppLogo size={20} />
         </div>

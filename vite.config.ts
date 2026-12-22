@@ -2,12 +2,12 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// Brand primary (--brand-600) and the light app background (--surface-base),
-// both from src/styles/tokens.css. Duplicated here as literals because the
+// The shell charcoal (--shell-bg) and the light page background
+// (--surface-base), both from src/styles/tokens.css. Duplicated here as literals because the
 // manifest is generated at build time and cannot read CSS custom properties;
 // keep them in step if the palette moves.
-const THEME_COLOR = '#ed5f0c'
-const BACKGROUND_COLOR = '#eef1f6'
+const THEME_COLOR = '#1E2A2F'
+const BACKGROUND_COLOR = '#F3F6F6'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -40,8 +40,8 @@ export default defineConfig({
 
       manifest: {
         id: '/',
-        name: 'Nexora HRMS',
-        short_name: 'Nexora',
+        name: 'Stafhive',
+        short_name: 'Stafhive',
         description: 'Modern Human Resource Management System',
         start_url: '/',
         // Without an explicit scope the browser infers it from start_url. Being

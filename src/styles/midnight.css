@@ -1,0 +1,858 @@
+/* ==========================================================================
+   Midnight Pill navigation
+   --------------------------------------------------------------------------
+   The desktop sidebar, its collapsed rail, the mobile menu drawer and the
+   mobile "More" sheet. In dark mode one charcoal panel (`--shell-bg`,
+   #0D1315, the same colour as the top bar); in light mode the sidebar, rail
+   and drawer turn white with charcoal ink (see "Light mode" at the end), and
+   the More sheet stays charcoal. Hover is the palette charcoal 700.
+
+   The signature is the active page: a solid teal pill with a small arrow
+   chip at its end. It stays inside the panel.
+
+   Ink on the charcoal panel: fg 9.7:1, muted 6.5:1, faint 4.6:1.
+   ========================================================================== */
+:root {
+  --mp-bg: var(--shell-bg);
+  --mp-glass: var(--shell-bg);
+  --mp-raise: rgb(255 255 255 / 0.07);
+  --mp-raise-hi: rgb(255 255 255 / 0.11);
+  --mp-fg: #c9d3d6;
+  --mp-fg-strong: #ffffff;
+  --mp-muted: #9db0b6;
+  --mp-faint: #7f949a;
+  --mp-hover: #2c3b42;
+  --mp-kids: rgb(255 255 255 / 0.04);
+  --mp-line: rgb(255 255 255 / 0.08);
+  --mp-accent-text: rgb(var(--brand-300));
+  --mp-pill: rgb(var(--brand-600));
+  --mp-shadow: 0 30px 60px -24px rgb(18 26 29 / 0.5);
+  --mp-tile: #263439;
+  --mp-tip: #2c3b42;
+  --mp-badge: rgb(var(--warning-400));
+  --mp-badge-fg: #1e2a2f;
+}
+
+html.dark {
+  --mp-raise: rgb(255 255 255 / 0.06);
+  --mp-raise-hi: rgb(255 255 255 / 0.1);
+  --mp-fg: #b5c3c7;
+  --mp-muted: #93a6ab;
+  --mp-faint: #7e9298;
+  --mp-hover: #1b2529;
+  --mp-shadow: 0 30px 60px -24px rgb(0 0 0 / 0.7);
+  --mp-tile: #182226;
+  --mp-tip: #233036;
+}
+
+/* ---------- panel ---------- */
+.mp-panel {
+  background: var(--mp-bg);
+  color: var(--mp-fg);
+  box-shadow: var(--mp-shadow);
+}
+
+/* Desktop frame: opaque charcoal with a lit inner edge on the side that
+   meets the page. `.mp-glass-blur` is the layer the markup renders behind
+   the panel; the panel is opaque, so the layer carries no blur. */
+.mp-glass {
+  background: var(--mp-glass);
+  box-shadow: inset -1px 0 0 rgb(255 255 255 / 0.08), var(--mp-shadow);
+}
+.mp-glass-blur {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.mp-glass .mp-panel {
+  background: transparent;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .mp-glass {
+    background: var(--mp-bg);
+  }
+}
+
+.mp-tile-logo {
+  background: var(--mp-raise);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+
+.mp-iconbtn {
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--mp-muted);
+  transition: background-color 0.2s, color 0.2s;
+}
+.mp-iconbtn:hover {
+  background: var(--mp-hover);
+  color: var(--mp-fg-strong);
+}
+
+/* The scroller that holds rows. Widened to the right by the pill's overhang
+   and pulled back, so the pill can leave the panel without being clipped. */
+.mp-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, transparent, #000 10px, #000 calc(100% - 10px), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 10px, #000 calc(100% - 10px), transparent);
+}
+.mp-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.mp-band {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mp-faint);
+  padding: 14px 10px 6px;
+}
+
+/* ---------- rows ---------- */
+.mp-row {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 0 8px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--mp-fg);
+  text-align: left;
+  transition: background-color 0.2s, color 0.2s;
+}
+.mp-row:hover {
+  background: var(--mp-hover);
+  color: var(--mp-fg-strong);
+}
+.mp-row:focus-visible {
+  outline: 2px solid var(--mp-accent-text);
+  outline-offset: 1px;
+}
+.mp-row > * {
+  position: relative;
+  z-index: 1;
+}
+.mp-ic {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  border-radius: 9px;
+  transition: background-color 0.2s, color 0.2s;
+}
+/* A section you are inside, or one you have just opened: the row itself
+   lights up, not only its chevron, so the click visibly landed. */
+.mp-row.is-current,
+.mp-row[aria-expanded="true"] {
+  color: var(--mp-fg-strong);
+  font-weight: 600;
+  background: var(--mp-raise);
+}
+.mp-row.is-current:hover,
+.mp-row[aria-expanded="true"]:hover {
+  background: var(--mp-raise-hi);
+}
+.mp-row.is-current .mp-ic,
+.mp-row[aria-expanded="true"] .mp-ic {
+  color: var(--mp-accent-text);
+  background: rgb(255 255 255 / 0.08);
+}
+.mp-row.is-active,
+.mp-row.is-active:hover {
+  color: #fff;
+  background: transparent;
+  font-weight: 600;
+}
+.mp-row.is-active .mp-ic {
+  background: rgb(0 0 0 / 0.2);
+  color: #fff;
+}
+.mp-chev {
+  margin-left: auto;
+  color: var(--mp-faint);
+  transition: transform 0.25s, color 0.2s;
+}
+.mp-row[aria-expanded="true"] .mp-chev {
+  color: var(--mp-fg-strong);
+}
+
+/* The pill: drawn behind the row's content and out past the panel edge. */
+.mp-pill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  right: 0;
+  z-index: 0 !important;
+  border-radius: 12px;
+  background: var(--mp-pill);
+  box-shadow: 0 10px 24px -10px var(--mp-pill);
+}
+.mp-go {
+  position: absolute !important;
+  right: 8px;
+  top: 50%;
+  display: grid;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.22);
+  color: #fff;
+}
+
+.mp-badge {
+  margin-left: auto;
+  display: grid;
+  min-width: 22px;
+  height: 22px;
+  place-items: center;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--mp-badge);
+  color: var(--mp-badge-fg);
+  font-size: 11px;
+  font-weight: 700;
+}
+.mp-row.is-active .mp-badge {
+  background: #fff;
+  color: var(--mp-pill);
+  margin-right: 0;
+}
+
+/* Desktop: sub-pages in a tinted panel under their section. */
+.mp-kids {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 8px;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--mp-kids);
+}
+.mp-kids .mp-row {
+  min-height: 38px;
+  padding: 0 6px;
+  font-size: 13px;
+}
+.mp-kids .mp-ic {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+}
+
+/* Drawer: sub-pages hang off a track, each one a node on it. */
+.mp-track {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 2px 0 6px 21px;
+  padding-left: 16px;
+}
+.mp-track::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 18px;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(var(--mp-pill), rgb(255 255 255 / 0.08));
+}
+.mp-track .mp-row {
+  min-height: 40px;
+  font-size: 13.5px;
+}
+.mp-track .mp-ic {
+  width: 26px;
+  height: 26px;
+}
+.mp-track .mp-row::before {
+  content: "";
+  position: absolute;
+  left: -21px;
+  top: 50%;
+  z-index: 2;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--mp-bg);
+  box-shadow: inset 0 0 0 2px #3a4d55;
+}
+.mp-track .mp-row.is-active::before {
+  background: var(--mp-pill);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--mp-pill) 30%, transparent);
+}
+
+/* ---------- desktop footer ---------- */
+.mp-account {
+  background: rgb(255 255 255 / 0.04);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+.mp-qa {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--mp-raise);
+  color: var(--mp-fg);
+  transition: transform 0.2s, background-color 0.2s, color 0.2s;
+}
+.mp-qa:hover {
+  transform: translateY(-2px);
+  background: var(--mp-raise-hi);
+  color: #fff;
+}
+.mp-qa.is-primary {
+  background: var(--mp-pill);
+  color: #fff;
+  box-shadow: 0 10px 22px -10px var(--mp-pill);
+}
+
+/* ---------- collapsed rail ---------- */
+.mp-crow {
+  position: relative;
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  place-items: center;
+  border-radius: 14px;
+  color: var(--mp-fg);
+  transition: background-color 0.2s, color 0.2s;
+}
+.mp-crow:hover {
+  background: rgb(255 255 255 / 0.06);
+  color: #fff;
+}
+.mp-crow.is-active {
+  background: var(--mp-pill);
+  color: #fff;
+  box-shadow: 0 10px 24px -10px var(--mp-pill);
+}
+.mp-dot {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mp-badge);
+  box-shadow: 0 0 0 2px var(--mp-bg);
+}
+.mp-tip {
+  position: fixed;
+  z-index: 60;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  pointer-events: none;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--mp-tip);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 500;
+  box-shadow: 0 12px 28px -10px rgb(13 19 21 / 0.6);
+}
+
+/* ---------- drawer ---------- */
+.mp-drawer-bg {
+  background:
+    radial-gradient(120% 40% at 0% 0%, color-mix(in srgb, var(--mp-pill) 22%, transparent) 0%, transparent 60%),
+    var(--mp-bg);
+}
+.mp-idcard {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  padding: 14px;
+  background: linear-gradient(140deg, color-mix(in srgb, var(--mp-pill) 80%, #0d1315) 0%, color-mix(in srgb, var(--mp-pill) 35%, #121a1d) 100%);
+  box-shadow: 0 18px 36px -18px var(--mp-pill), inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+.mp-idcard::after {
+  content: "";
+  position: absolute;
+  right: -40px;
+  top: -50px;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  border: 22px solid rgb(255 255 255 / 0.07);
+  pointer-events: none;
+}
+.mp-ring {
+  padding: 3px;
+  border-radius: 50%;
+  background: conic-gradient(rgb(var(--brand-400)) 0 100%);
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.15);
+}
+.mp-ctl {
+  display: flex;
+  height: 58px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 0.045);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.04);
+  color: var(--mp-fg);
+  font-size: 10.5px;
+  font-weight: 500;
+  transition: background-color 0.2s, color 0.2s;
+}
+.mp-ctl.is-on {
+  background: #fff;
+  color: #1e2a2f;
+}
+.mp-ctl.is-danger {
+  color: rgb(var(--danger-300));
+}
+
+/* ---------- More sheet ---------- */
+.mp-sheet {
+  background:
+    radial-gradient(90% 30% at 50% 0%, color-mix(in srgb, var(--mp-pill) 24%, transparent) 0%, transparent 70%),
+    var(--mp-bg);
+  color: var(--mp-fg);
+  box-shadow: 0 -24px 70px -20px rgb(0 0 0 / 0.6);
+}
+.mp-find {
+  background: rgb(255 255 255 / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+.mp-find:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--mp-accent-text);
+}
+.mp-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 2px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--mp-muted);
+}
+.mp-label::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tint, var(--mp-muted));
+  box-shadow: 0 0 10px var(--tint, transparent);
+}
+.mp-label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.1), transparent);
+}
+.mp-label i {
+  font-style: normal;
+  letter-spacing: 0;
+  font-size: 10.5px;
+  color: #d3dcde;
+  background: rgb(255 255 255 / 0.07);
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+.mp-chip {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 8px 16px -10px rgb(0 0 0 / 0.6);
+  background: rgb(255 255 255 / 0.06);
+}
+.mp-chip-ic {
+  color: var(--tint);
+  background: color-mix(in srgb, var(--tint) 18%, transparent);
+}
+
+.mp-bento {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.mp-bento.has-stack {
+  padding-bottom: 10px;
+}
+
+/* Every card is a keycap: lit top edge, shaded bottom lip, a drop shadow,
+   and a glow of its section's colour from the top-left corner. */
+.mp-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  border-radius: 24px;
+  color: #eef2f3;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.075) 0%, rgb(255 255 255 / 0.015) 100%), var(--mp-tile);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), inset 0 -2px 0 rgb(0 0 0 / 0.28), 0 1px 0 rgb(0 0 0 / 0.45), 0 16px 26px -16px rgb(0 0 0 / 0.8);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.mp-card:active {
+  transform: translateY(2px) scale(0.98);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), inset 0 3px 8px rgb(0 0 0 / 0.4), 0 4px 10px -8px rgb(0 0 0 / 0.6);
+}
+.mp-card:focus-visible {
+  outline: 2px solid var(--mp-accent-text);
+  outline-offset: 2px;
+}
+.mp-card-clip {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(130% 90% at 0% 0%, color-mix(in srgb, var(--tint) 24%, transparent) 0%, transparent 58%);
+}
+.mp-card-clip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 42%, rgb(255 255 255 / 0.05) 50%, transparent 58%);
+}
+.mp-wm {
+  display: none;
+  position: absolute;
+  right: -16px;
+  bottom: -22px;
+  width: 104px;
+  height: 104px;
+  color: var(--tint);
+  opacity: 0.13;
+  transform: rotate(-14deg);
+}
+.mp-wm svg {
+  width: 100%;
+  height: 100%;
+}
+.mp-card-ic {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  place-items: center;
+  border-radius: 15px;
+  color: color-mix(in srgb, var(--tint) 80%, #fff);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--tint) 32%, #2c3b42) 0%, color-mix(in srgb, var(--tint) 10%, #172125) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 -1px 0 rgb(0 0 0 / 0.25), 0 10px 18px -10px var(--tint);
+}
+.mp-card-ic svg {
+  width: 20px;
+  height: 20px;
+}
+.mp-card b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.mp-card small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--mp-muted);
+}
+.mp-card-go {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  margin-left: auto;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.07);
+  color: #d5dddf;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
+}
+.mp-card-go svg {
+  width: 13px;
+  height: 13px;
+}
+.mp-card-ok {
+  display: none;
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--mp-pill);
+  box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.5);
+}
+.mp-card-ok svg {
+  width: 12px;
+  height: 12px;
+}
+.mp-card-num {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  min-width: 26px;
+  height: 26px;
+  place-items: center;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--mp-badge);
+  color: var(--mp-badge-fg);
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow: 0 0 0 3px var(--mp-tile), 0 8px 16px -6px rgb(var(--warning-400) / 0.6);
+}
+.mp-stack {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -7px;
+  z-index: -2;
+  height: 20px;
+  border-radius: 0 0 20px 20px;
+  background: color-mix(in srgb, var(--mp-tile) 80%, #000);
+  box-shadow: 0 10px 16px -10px rgb(0 0 0 / 0.8);
+}
+.mp-stack::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -6px;
+  height: 14px;
+  border-radius: 0 0 16px 16px;
+  background: color-mix(in srgb, var(--mp-tile) 62%, #000);
+}
+
+.mp-card.is-hero {
+  grid-column: span 2;
+  min-height: 132px;
+  padding: 14px;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.mp-card.is-hero .mp-wm {
+  display: block;
+}
+.mp-card.is-hero .mp-card-go {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+}
+.mp-card.is-hero .mp-card-txt {
+  padding-right: 34px;
+}
+.mp-card.is-wide {
+  grid-column: span 2;
+  min-height: 70px;
+  padding: 10px 12px;
+  align-items: center;
+  gap: 11px;
+}
+.mp-card.is-full {
+  grid-column: span 4;
+}
+.mp-card.is-wide .mp-card-ic {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+}
+.mp-card.is-sq {
+  grid-column: span 1;
+  min-height: 98px;
+  padding: 12px 4px 10px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  border-radius: 22px;
+}
+.mp-card.is-sq b {
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: #dde4e6;
+  overflow-wrap: anywhere;
+}
+.mp-card.is-sq .mp-card-go {
+  display: none;
+}
+.mp-card.is-sq .mp-card-clip {
+  background: radial-gradient(90% 70% at 50% 0%, color-mix(in srgb, var(--tint) 22%, transparent) 0%, transparent 65%);
+}
+.mp-card.is-on {
+  color: #fff;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--mp-pill) 88%, #fff) 0%, var(--mp-pill) 45%, color-mix(in srgb, var(--mp-pill) 70%, #0d1315) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -2px 0 rgb(0 0 0 / 0.2), 0 0 0 1px rgb(255 255 255 / 0.1), 0 20px 32px -14px var(--mp-pill);
+}
+.mp-card.is-on .mp-card-clip {
+  background: none;
+}
+.mp-card.is-on .mp-wm {
+  color: #fff;
+  opacity: 0.16;
+}
+.mp-card.is-on .mp-card-ic {
+  background: rgb(255 255 255 / 0.2);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+.mp-card.is-on small,
+.mp-card.is-on.is-sq b {
+  color: rgb(255 255 255 / 0.9);
+}
+.mp-card.is-on .mp-card-go {
+  background: #fff;
+  color: var(--mp-pill);
+}
+.mp-card.is-on .mp-card-ok {
+  display: grid;
+}
+.mp-card.is-on .mp-card-num {
+  right: 40px;
+}
+
+.mp-result {
+  background: rgb(255 255 255 / 0.045);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 10px 18px -12px rgb(0 0 0 / 0.7);
+}
+.mp-result.is-on {
+  background: var(--mp-pill);
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-card,
+  .mp-qa,
+  .mp-row {
+    transition: none;
+  }
+}
+
+/* The active row makes room for its arrow chip. */
+.mp-row.is-active { padding-right: 38px; }
+
+/* The sheet's grabber and the jump chips row. */
+.mp-grab {
+  width: 40px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.22);
+}
+.mp-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -16px;
+  padding: 2px 16px 6px;
+}
+.mp-chips::-webkit-scrollbar { display: none; }
+.mp-chip.is-on {
+  background: var(--mp-pill);
+  color: #fff;
+}
+.mp-chip.is-on .mp-chip-ic {
+  background: rgb(255 255 255 / 0.2);
+  color: #fff;
+}
+
+/* First paint: the sections and their rows drop into place and come into
+   focus one after another, down the rail. The sidebar stays mounted across pages, so this plays once. */
+@keyframes mp-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mp-enter {
+    animation: mp-enter 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i, 0) * 90ms + 150ms);
+  }
+}
+
+/* ==========================================================================
+   Light mode: the desktop sidebar, its rail and the mobile drawer follow the
+   app into light mode - a white panel with charcoal ink and the same teal
+   pill. The More sheet keeps the charcoal panel (its tiles are built for it).
+
+   Ink on white: fg-strong 14.5:1, fg 9.2:1, muted 5.6:1, faint 4.6:1.
+   ========================================================================== */
+html:not(.dark) .mp-glass,
+html:not(.dark) .mp-drawer-bg {
+  --mp-bg: #ffffff;
+  --mp-glass: #ffffff;
+  --mp-raise: rgb(var(--brand-600) / 0.08);
+  --mp-raise-hi: rgb(var(--brand-600) / 0.13);
+  --mp-fg: #3a4b51;
+  --mp-fg-strong: #1e2a2f;
+  --mp-muted: #56696f;
+  --mp-faint: #66797f;
+  --mp-hover: #eef3f3;
+  --mp-kids: #f3f6f6;
+  --mp-line: rgb(30 42 47 / 0.08);
+  --mp-accent-text: rgb(var(--brand-700));
+  --mp-shadow: 0 24px 48px -30px rgb(30 42 47 / 0.28);
+  --mp-tile: #f3f6f6;
+  --mp-tip: #1e2a2f;
+}
+
+html:not(.dark) .mp-glass {
+  box-shadow: inset -1px 0 0 rgb(30 42 47 / 0.08), var(--mp-shadow);
+}
+html:not(.dark) .mp-tile-logo {
+  box-shadow: inset 0 0 0 1px rgb(var(--brand-600) / 0.12);
+}
+html:not(.dark) .mp-row.is-current .mp-ic,
+html:not(.dark) .mp-row[aria-expanded="true"] .mp-ic {
+  background: rgb(var(--brand-600) / 0.12);
+}
+html:not(.dark) .mp-track::before {
+  background: linear-gradient(var(--mp-pill), rgb(30 42 47 / 0.1));
+}
+html:not(.dark) .mp-track .mp-row::before {
+  box-shadow: inset 0 0 0 2px #c5d0d3;
+}
+html:not(.dark) .mp-account,
+html:not(.dark) .mp-ctl,
+html:not(.dark) .mp-find {
+  background: #f3f6f6;
+  box-shadow: inset 0 0 0 1px rgb(30 42 47 / 0.06);
+}
+html:not(.dark) .mp-ctl.is-on {
+  background: #1e2a2f;
+  color: #ffffff;
+}
+html:not(.dark) .mp-qa:hover,
+html:not(.dark) .mp-crow:hover {
+  background: var(--mp-hover);
+  color: var(--mp-fg-strong);
+}
+html:not(.dark) .mp-ring {
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.5);
+}

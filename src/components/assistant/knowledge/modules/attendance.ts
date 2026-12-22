@@ -13,7 +13,7 @@ const attendance: KnowledgeModule = {
   primaryRoute: "/attendance",
   routes: ["/attendance"],
   summary:
-    "Attendance connects Nexora to your biometric device. It syncs enrolled employees, pulls check-in and check-out records, and flags late arrivals against the office arrival time. Admins get Today, Reports, Employees and Device tabs, a CSV export and a remote door unlock. Employees get Today, Reports and My days. Late Time and Time Changes sit under the same area.",
+    "Attendance connects Stafhive to your biometric device. It syncs enrolled employees, pulls check-in and check-out records, and flags late arrivals against the office arrival time. Admins get Today, Reports, Employees and Device tabs, a CSV export and a remote door unlock. Employees get Today, Reports and My days. Late Time and Time Changes sit under the same area.",
   quickActions: [
     { label: "Open Attendance", to: "/attendance", icon: "calendar" },
     { label: "Late Time", to: "/attendance/late-time", icon: "chart" },
@@ -69,11 +69,11 @@ const attendance: KnowledgeModule = {
         "offline",
       ],
       answer:
-        "The device connects over your network by IP address, and syncing pulls its enrolled users and records into Nexora.",
+        "The device connects over your network by IP address, and syncing pulls its enrolled users and records into Stafhive.",
       steps: [
         "Open Attendance and switch to the Device tab.",
         "Enter the machine's IP address, then connect.",
-        "Once the status reads connected, sync employees so device IDs map to Nexora profiles.",
+        "Once the status reads connected, sync employees so device IDs map to Stafhive profiles.",
         "Sync records to pull the latest check-ins.",
       ],
       tips: [

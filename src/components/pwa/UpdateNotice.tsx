@@ -32,7 +32,7 @@ const UpdateNotice: React.FC<UpdateNoticeProps> = ({ onReload }) => (
   >
     <div className="flex items-center gap-3 rounded-full border border-gray-200/70 bg-white/95 py-1.5 pl-4 pr-1.5 shadow-lg shadow-black/5 backdrop-blur-xl dark:border-white/10 dark:bg-gray-900/95">
       <span className="text-xs font-medium text-gray-700 dark:text-gray-200">
-        A new version of Nexora is available
+        A new version of Stafhive is available
       </span>
       <button
         type="button"

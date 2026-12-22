@@ -10,7 +10,6 @@ import MobileTeamList from "../components/team/MobileTeamList";
 import Avatar from "../components/Avatar";
 import Dropdown from "../components/ui/Dropdown";
 import SectionHeader from "../components/ui/SectionHeader";
-import { sectionIllustration } from "../components/ui/illustrations";
 import {
   MagnifyingGlassIcon,
   UserGroupIcon,
@@ -149,18 +148,20 @@ const MyTeamPage: React.FC = () => {
     <div className="space-y-6 stagger-children">
       {/* Header */}
       <SectionHeader
-        variant="team"
         eyebrow="Workforce"
         title="Employees Profile"
-        description="Manage your organization's employees, track leave allocations, and oversee departmental distribution from a centralized hub."
+        description={
+          isAdmin
+            ? "Manage your organization's employees, track leave allocations, and oversee departmental distribution from a centralized hub."
+            : undefined
+        }
         badge={
           isAdmin ? (
-            <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-sm font-semibold text-white ring-1 ring-inset ring-white/25">
+            <span className="sh-chip">
               {allMembers.length} employees
             </span>
           ) : undefined
         }
-        illustration={sectionIllustration("team")}
       />
 
       {/* Page controls. Separate from the banner: these act on the list

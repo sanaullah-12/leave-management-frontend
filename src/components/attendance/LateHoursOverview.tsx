@@ -69,7 +69,7 @@ const LateHoursOverview: React.FC<Props> = ({
    * What to call the person a device ID belongs to.
    *
    * The device records a numeric enrolment ID; the name comes from the
-   * Nexora account carrying that same employeeId. Where no account has been
+   * Stafhive account carrying that same employeeId. Where no account has been
    * linked there is genuinely no name to show, so the ID is shown as the
    * identity rather than dressed up as "Employee 22" - which reads like a
    * person's name and hides the fact that somebody has to link the account.

@@ -1,0 +1,146 @@
+/* ==========================================================================
+   Glass
+   --------------------------------------------------------------------------
+   The material of the dashboard and the app shell. Colours come from
+   "Canvas and panes" in tokens.css; this file only says how a pane is built.
+
+   A pane is four layers:
+     1. a translucent fill, lighter at the top left where the light comes from
+     2. a backdrop blur, which erases the hive grid behind the pane
+     3. a lit 1px edge and an inset highlight along the top
+     4. a long, soft shadow tinted with the brand ink, never black
+
+   The blur lives on a pseudo-element, not on the pane. `backdrop-filter` on an
+   element makes it the containing block for every `position: fixed` thing
+   inside it, so a tooltip or menu rendered in a pane would be pinned to the
+   pane instead of the viewport. On a layer behind the content it blurs the
+   same backdrop and leaves the pane's children alone.
+   ========================================================================== */
+
+.glass {
+  position: relative;
+  z-index: 0;
+  border-radius: 24px;
+  background: var(--pane-fill);
+  border: 1px solid var(--pane-edge);
+  box-shadow: 0 0 0 1px var(--pane-outline), var(--pane-sheen), var(--pane-shadow);
+
+  /* What sits "under" content inside a pane: avatar rings, the bubble behind
+     a timeline dot. Pointed at the pane's own flattened colour so a ring cuts
+     the pane rather than drawing a grey halo on it. */
+  --surface-base: var(--pane-solid);
+}
+
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  -webkit-backdrop-filter: var(--pane-blur);
+  backdrop-filter: var(--pane-blur);
+}
+
+/* A pane that is itself a control. No hover effect; the focus ring shows it. */
+.glass-hover:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* A row or a well set into a pane. */
+.glass-well {
+  border-radius: 16px;
+  background: var(--pane-well);
+}
+
+/* A small frosted pill: the date chip, a count, a legend key. */
+.glass-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--pane-fill);
+  border: 1px solid var(--pane-edge);
+  box-shadow: 0 0 0 1px var(--pane-outline), var(--pane-sheen);
+  -webkit-backdrop-filter: var(--pane-blur);
+  backdrop-filter: var(--pane-blur);
+}
+
+/* Icon tile at the head of a figure: Iris on a soft Iris wash. */
+.glass-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  border-radius: 13px;
+  color: rgb(var(--brand-600));
+  background: linear-gradient(150deg, rgb(var(--brand-100)) 0%, rgb(var(--brand-50)) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 0 0 1px rgb(var(--brand-500) / 0.12);
+}
+html.dark .glass-icon {
+  color: rgb(var(--brand-300));
+  background: linear-gradient(150deg, rgb(var(--brand-500) / 0.28) 0%, rgb(var(--brand-500) / 0.1) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), inset 0 0 0 1px rgb(var(--brand-400) / 0.18);
+}
+.glass-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* The shell's top bar follows the mode: white with a hairline in light mode,
+   the palette charcoal in dark mode. Its contents take their light or dark
+   styles from the page, like everything else. */
+.shell-bar {
+  background: rgb(255 255 255 / 0.92);
+  border-color: rgb(30 42 47 / 0.08);
+  color: var(--text-primary);
+  color-scheme: light;
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+}
+html.dark .shell-bar {
+  background: var(--shell-bg);
+  border-color: var(--shell-edge);
+  color-scheme: dark;
+}
+
+/* A translucent bar over scrolling content, such as the phone tab strip. */
+.glass-bar {
+  background: var(--bar-fill);
+  border-color: var(--bar-edge);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+}
+
+/* Section overline: small, tracked, quiet. */
+.glass-overline {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+/* Somebody who has asked the OS for less transparency gets solid panes. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-chip {
+    background: var(--pane-solid);
+  }
+  .glass::before {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .glass-bar {
+    background: var(--surface-base);
+  }
+}
+

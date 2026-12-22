@@ -10,9 +10,9 @@ import { PricingSection, FaqSection } from "../components/landing/SocialProof";
 import { FinalCTA, LandingFooter } from "../components/landing/FinalCTA";
 
 /**
- * Nexora marketing landing page - the public front door.
+ * Stafhive marketing landing page - the public front door.
  *
- * A cinematic, scroll-driven product story built on the Nexora design system
+ * A cinematic, scroll-driven product story built on the Stafhive design system
  * (Geist type, theme-aware blue/emerald brand palette, animated brand mark).
  * Every section is composed from the shared landing primitives, so motion,
  * spacing and reveal behaviour stay consistent - and everything degrades
@@ -41,7 +41,7 @@ const LandingPage: React.FC = () => {
       {/* Scroll progress bar */}
       <motion.div
         style={{ scaleX: progress }}
-        className="fixed inset-x-0 top-0 z-[60] h-0.5 origin-left bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500"
+        className="fixed inset-x-0 top-0 z-[60] h-0.5 origin-left bg-gradient-to-r from-blue-600 to-sky-400"
       />
 
       <LandingNav />

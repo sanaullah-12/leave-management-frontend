@@ -19,6 +19,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { authAPI } from "../services/api";
 import { EASE, popSpring, spring } from "../lib/motion";
+import { apiErrorMessage } from "../utils/apiError";
 
 interface AcceptInviteForm {
   password: string;
@@ -83,7 +84,7 @@ const AcceptInvitePage: React.FC = () => {
       } catch (err: any) {
         console.error("Invitation fetch error:", err);
         setError(
-          err.response?.data?.message || "Invalid or expired invitation link"
+          apiErrorMessage(err, "Invalid or expired invitation link")
         );
       } finally {
         setLoading(false);
@@ -114,8 +115,7 @@ const AcceptInvitePage: React.FC = () => {
     } catch (err: any) {
       console.error("Invitation acceptance error:", err);
       setError(
-        err.response?.data?.message ||
-          "Failed to accept invitation. Please try again."
+        apiErrorMessage(err, "Failed to accept invitation. Please try again.")
       );
     } finally {
       setIsSubmitting(false);

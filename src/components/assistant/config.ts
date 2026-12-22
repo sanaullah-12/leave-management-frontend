@@ -1,5 +1,5 @@
 /**
- * Nexora Assistant - configuration.
+ * Stafhive Assistant - configuration.
  *
  * Every tunable lives here: timings, thresholds, copy and the routes the
  * assistant stays off. Nothing in this file imports React, so it is safe to
@@ -49,9 +49,9 @@ export const GREETING_STOPS_AFTER_OPENS = 2;
  * greetings sees two different ones.
  */
 export const GREETINGS = [
-  "Welcome to Nexora. May I help you?",
+  "Welcome to Stafhive. May I help you?",
   "Looking for something? I'm here to help.",
-  "Need a hand? Ask me anything about Nexora.",
+  "Need a hand? Ask me anything about Stafhive.",
 ] as const;
 
 /* ------------------------------------------------------------------ */
@@ -109,12 +109,12 @@ export const MOBILE_BREAKPOINT = 640;
 /* ------------------------------------------------------------------ */
 
 export const STRINGS = {
-  name: "Nexora Assistant",
+  name: "Stafhive Assistant",
   tagline: "Your in-app guide",
-  launcherLabel: "Open Nexora Assistant",
+  launcherLabel: "Open Stafhive Assistant",
   closeLabel: "Close assistant",
   dismissGreetingLabel: "Dismiss greeting",
-  inputPlaceholder: "Ask me anything about Nexora...",
+  inputPlaceholder: "Ask me anything about Stafhive...",
   send: "Send",
   suggestionsTitle: "Try asking",
   quickActionsTitle: "Quick actions",
@@ -122,8 +122,8 @@ export const STRINGS = {
   emptyGreeting: (name?: string) =>
     name ? `Hi ${name.split(" ")[0]}` : "Hi there",
   emptyBody:
-    "I can walk you through anything in Nexora - applying for leave, running payroll, adding people, and more. Pick a question below or type your own.",
-  thinking: "Nexora Assistant is typing",
+    "I can walk you through anything in Stafhive - applying for leave, running payroll, adding people, and more. Pick a question below or type your own.",
+  thinking: "Stafhive Assistant is typing",
   stepsTitle: "Here's how",
   tipsTitle: "Good to know",
   relatedTitle: "Related",

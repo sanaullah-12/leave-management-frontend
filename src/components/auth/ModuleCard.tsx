@@ -7,7 +7,7 @@ interface ModuleCardProps {
 }
 
 /**
- * One module of the Nexora platform, as a floating glass panel.
+ * One module of the Stafhive platform, as a floating glass panel.
  *
  * Two nested elements on purpose: the outer one owns the *placement*
  * (a percentage anchor plus the centring translate), the inner one is what

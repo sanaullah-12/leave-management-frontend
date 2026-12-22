@@ -1,735 +1,442 @@
 import React, { useMemo, useState } from "react";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { formatDistanceToNow } from "date-fns";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { differenceInCalendarDays } from "date-fns";
 import {
-  MegaphoneIcon,
-  EnvelopeOpenIcon,
-  PlusIcon,
-  MagnifyingGlassIcon,
-  EllipsisHorizontalIcon,
-  PencilIcon,
-  TrashIcon,
   BookmarkIcon,
-  BookmarkSlashIcon,
-  EyeIcon,
-  FaceSmileIcon,
+  CheckIcon,
+  EnvelopeIcon,
+  MegaphoneIcon,
+  NewspaperIcon,
+  PlusIcon,
+  SparklesIcon,
 } from "@heroicons/react/24/outline";
 import { useAuth } from "../context/AuthContext";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { announcementsAPI } from "../services/api";
-import { StatCardRow } from "../components/ui/StatCard";
-import SectionHeader from "../components/ui/SectionHeader";
-import { sectionIllustration } from "../components/ui/illustrations";
-import {
-  categoryIcon,
-  type IconComponent,
-} from "../components/announcements/categoryIcons";
-import {
-  showSuccessToast,
-  showErrorToast,
-} from "../utils/toastHelpers";
-import { staggerContainer, staggerItem } from "../lib/motion";
-import useListRowMotion from "../hooks/useListRowMotion";
-import Avatar from "../components/Avatar";
-import Modal from "../components/ui/Modal";
-import Select from "../components/ui/Select";
-import DatePicker from "../components/ui/DatePicker";
-import Dropdown from "../components/ui/Dropdown";
+import { showErrorToast, showSuccessToast } from "../utils/toastHelpers";
 import ConfirmDialog from "../components/ui/ConfirmDialog";
-import LogoLoader from "../components/LogoLoader";
+import { Cell, DeckGrid } from "../components/dashboard/deck/primitives";
+import StatBand, { type BandStat } from "../components/dashboard/deck/StatBand";
+import FeedCard from "../components/announcements/FeedCard";
+import {
+  CategoryCard,
+  LeadCard,
+  LovedCard,
+  ReadingCard,
+} from "../components/announcements/BoardCards";
+import Composer from "../components/announcements/Composer";
+import type { Announcement, Draft } from "../components/announcements/meta";
+import { apiErrorMessage } from "../utils/apiError";
 
-import Input from "../components/ui/Input";
-import Button from "../components/ui/Button";
-import { DUR, EASE } from "../lib/motion";
-/* ------------------------------------------------------------------ */
-/*  Types & metadata                                                   */
-/* ------------------------------------------------------------------ */
-interface Announcement {
-  _id: string;
-  title: string;
-  body: string;
-  category: string;
-  audience: "all" | "admins";
-  pinned: boolean;
-  expiresAt?: string;
-  createdAt: string;
-  updatedAt: string;
-  authorName: string;
-  author?: { _id?: string; name?: string; profilePicture?: string; position?: string };
-  reactionCounts: Record<string, number>;
-  myReaction: string | null;
-  readCount: number;
-  hasRead: boolean;
-}
+/**
+ * The company notice board, built from the dashboard's cards: the post that
+ * matters most and your reading progress up top, the board's figures in a
+ * band, then the full feed beside what it is made of and what people liked.
+ *
+ * Rules this page follows rather than makes:
+ * - The server decides visibility (HR-only posts reach admins only; expired
+ *   posts are never returned) and the order (pinned first, then newest).
+ *   Only admins post, edit, pin and delete.
+ * - Opening a post counts as reading it.
+ * - One reaction per person; the same one again takes it back.
+ *
+ * The whole board is loaded once per search and filtered here, which is what
+ * lets every filter and category show its count.
+ */
 
-const CATEGORIES: Record<
-  string,
-  { label: string; icon: IconComponent; chip: string; bar: string }
-> = {
-  general: { label: "General", icon: categoryIcon("general"), chip: "bg-gray-100 text-gray-700 dark:bg-gray-700/60 dark:text-gray-300", bar: "from-gray-400 to-gray-500" },
-  event: { label: "Event", icon: categoryIcon("event"), chip: "bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300", bar: "from-violet-500 to-purple-600" },
-  policy: { label: "Policy", icon: categoryIcon("policy"), chip: "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300", bar: "from-blue-500 to-indigo-600" },
-  celebration: { label: "Celebration", icon: categoryIcon("celebration"), chip: "bg-pink-50 text-pink-700 dark:bg-pink-500/10 dark:text-pink-300", bar: "from-pink-500 to-rose-500" },
-  update: { label: "Update", icon: categoryIcon("update"), chip: "bg-cyan-50 text-cyan-700 dark:bg-cyan-500/10 dark:text-cyan-300", bar: "from-cyan-500 to-teal-600" },
-  urgent: { label: "Urgent", icon: categoryIcon("urgent"), chip: "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300", bar: "from-red-500 to-rose-600" },
-};
-const CATEGORY_KEYS = Object.keys(CATEGORIES);
-// Reaction glyphs. These are product data, not decoration: the chosen emoji is
-// stored per reaction and must stay in sync with VALID_EMOJIS in
-// backend/routes/announcements.js.
-const EMOJIS = ["👍", "🎉", "❤️", "👏", "🚀", "👀"];
+type ListResponse = { announcements: Announcement[]; pagination: unknown };
 
-/** Shared form-field style - matches the app's inputs (accent focus ring). */
-const FIELD =
-  "w-full rounded-xl bg-[var(--card-surface)] px-4 py-3 text-sm text-gray-900 outline-none ring-1 ring-inset ring-gray-200/70 transition-shadow placeholder-gray-400 focus:ring-2 focus:ring-blue-500/50 dark:text-gray-100 dark:placeholder-gray-500 dark:ring-white/10";
-
-const catMeta = (c: string) => CATEGORIES[c] ?? CATEGORIES.general;
-
-/* ------------------------------------------------------------------ */
-/*  Reaction bar                                                       */
-/* ------------------------------------------------------------------ */
-const ReactionBar: React.FC<{
-  a: Announcement;
-  onReact: (emoji: string) => void;
-}> = ({ a, onReact }) => {
-  const [open, setOpen] = useState(false);
-  const active = Object.entries(a.reactionCounts).filter(([, n]) => n > 0);
-
-  return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {active.map(([emoji, n]) => {
-        const mine = a.myReaction === emoji;
-        return (
-          <button
-            key={emoji}
-            onClick={() => onReact(emoji)}
-            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium transition-colors ${
-              mine
-                ? "border-transparent text-white"
-                : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700/60"
-            }`}
-            style={mine ? { background: "var(--accent)" } : undefined}
-          >
-            <span>{emoji}</span>
-            <span className="tabular-nums">{n}</span>
-          </button>
-        );
-      })}
-
-      <div className="relative">
-        <button
-          onClick={() => setOpen((v) => !v)}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
-          className="grid h-7 w-7 place-items-center rounded-full border border-gray-200 text-gray-400 transition-colors hover:border-gray-300 hover:text-gray-600 dark:border-gray-700 dark:hover:text-gray-200"
-          title="Add reaction"
-        >
-          <FaceSmileIcon className="h-4 w-4" />
-        </button>
-        <AnimatePresence>
-          {open && (
-            <motion.div
-              initial={{ opacity: 0, y: 6, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 6, scale: 0.96 }}
-              className="glass-panel absolute bottom-9 left-0 z-20 flex gap-1 rounded-xl p-1.5"
-            >
-              {EMOJIS.map((e) => (
-                <button
-                  key={e}
-                  onMouseDown={(ev) => ev.preventDefault()}
-                  onClick={() => {
-                    onReact(e);
-                    setOpen(false);
-                  }}
-                  className={`grid h-8 w-8 place-items-center rounded-full text-lg transition-transform hover:scale-125 ${
-                    a.myReaction === e ? "bg-gray-100 dark:bg-gray-700" : ""
-                  }`}
-                >
-                  {e}
-                </button>
-              ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    </div>
-  );
-};
-
-/* ------------------------------------------------------------------ */
-/*  Announcement card                                                  */
-/* ------------------------------------------------------------------ */
-const AnnouncementCard: React.FC<{
-  a: Announcement;
-  /** Position in the feed, which staggers the card's entrance. */
-  index: number;
-  canManage: boolean;
-  onRead: () => void;
-  onReact: (emoji: string) => void;
-  onEdit: () => void;
-  onPin: () => void;
-  onDelete: () => void;
-}> = ({ a, index, canManage, onRead, onReact, onEdit, onPin, onDelete }) => {
-  const listRow = useListRowMotion();
-  const reduce = useReducedMotion();
-  const [expanded, setExpanded] = useState(false);
-  const meta = catMeta(a.category);
-  const long = a.body.length > 260;
-
-  const toggle = () => {
-    setExpanded((v) => !v);
-    if (!a.hasRead) onRead();
-  };
-
-  return (
-    <motion.article
-      {...listRow(index)}
-      layout
-      className="glass-card group relative overflow-hidden rounded-2xl transition-shadow transition-all hover:bg-[var(--glass-fill-strong)] hover:shadow-[shadow:var(--glass-sheen),var(--glass-drop-lifted)]"
-    >
-      {/* Category accent bar */}
-      <div className={`h-1 w-full bg-gradient-to-r ${meta.bar}`} />
-
-      <div className="p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Avatar
-              src={a.author?.profilePicture}
-              name={a.author?.name || a.authorName}
-              size="sm"
-            />
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-gray-900 dark:text-white">
-                {a.author?.name || a.authorName}
-              </p>
-              <p className="text-xs text-gray-400 dark:text-gray-500">
-                {a.author?.position ? `${a.author.position} · ` : ""}
-                {formatDistanceToNow(new Date(a.createdAt), { addSuffix: true })}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            {!a.hasRead && (
-              <span
-                className="h-2 w-2 flex-shrink-0 rounded-full"
-                style={{ background: "var(--accent)" }}
-                title="New"
-              />
-            )}
-            {a.pinned && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
-                <BookmarkIcon className="h-3 w-3" />
-                Pinned
-              </span>
-            )}
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${meta.chip}`}
-            >
-              <meta.icon className="h-3 w-3" />
-              {meta.label}
-            </span>
-            {a.audience === "admins" && (
-              <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-gray-500 dark:bg-gray-700 dark:text-gray-400">
-                HR only
-              </span>
-            )}
-            {canManage && (
-              <Dropdown
-                align="right"
-                widthClass="w-40"
-                bareButton
-                buttonClassName="grid h-7 w-7 place-items-center rounded-full text-gray-400 hover:bg-black/5 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-gray-200"
-                sections={[
-                  {
-                    items: [
-                      { label: "Edit", icon: PencilIcon, onClick: onEdit },
-                      {
-                        label: a.pinned ? "Unpin" : "Pin to top",
-                        icon: a.pinned ? BookmarkSlashIcon : BookmarkIcon,
-                        onClick: onPin,
-                      },
-                    ],
-                  },
-                  {
-                    items: [
-                      { label: "Delete", icon: TrashIcon, danger: true, onClick: onDelete },
-                    ],
-                  },
-                ]}
-              >
-                <EllipsisHorizontalIcon className="h-5 w-5" />
-              </Dropdown>
-            )}
-          </div>
-        </div>
-
-        <h3 className="mt-3 text-lg font-bold tracking-tight text-gray-900 dark:text-white">
-          {a.title}
-        </h3>
-
-        {/* `layout` on the paragraph is what animates the clamp. Height is
-            not a value React can tween, and the alternative - measuring the
-            full text into a max-height - gets it wrong the moment the card is
-            resized or the font loads late. Framer measures the two states it
-            actually rendered, so a long post opening and closing is the same
-            animation either way. */}
-        <motion.p
-          layout={reduce ? false : true}
-          transition={{ duration: DUR.slow, ease: EASE.out }}
-          className={`mt-1.5 overflow-hidden whitespace-pre-wrap text-sm leading-relaxed text-gray-600 dark:text-gray-300 ${
-            !expanded && long ? "line-clamp-3" : ""
-          }`}
-        >
-          {a.body}
-        </motion.p>
-        {long && (
-          <button
-            onClick={toggle}
-            aria-expanded={expanded}
-            className="mt-1.5 text-xs font-semibold text-blue-600 transition-colors hover:underline dark:text-blue-400"
-          >
-            {expanded ? "Show less" : "Read more"}
-          </button>
-        )}
-
-        {/* Footer: reactions + read count */}
-        <div className="mt-4 flex items-center justify-between gap-3 border-t border-gray-100 pt-3 dark:border-gray-700/50">
-          <ReactionBar a={a} onReact={onReact} />
-          <span className="inline-flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500">
-            <EyeIcon className="h-4 w-4" />
-            {a.readCount}
-          </span>
-        </div>
-      </div>
-    </motion.article>
-  );
-};
-
-/* ------------------------------------------------------------------ */
-/*  Create / edit modal                                                */
-/* ------------------------------------------------------------------ */
-interface DraftState {
-  title: string;
-  body: string;
-  category: string;
-  audience: "all" | "admins";
-  pinned: boolean;
-  expiresAt: string;
-}
-const EMPTY_DRAFT: DraftState = {
-  title: "",
-  body: "",
-  category: "general",
-  audience: "all",
-  pinned: false,
-  expiresAt: "",
-};
-
-const AnnouncementModal: React.FC<{
-  open: boolean;
-  editing: Announcement | null;
-  onClose: () => void;
-  onSubmit: (draft: DraftState) => void;
-  saving: boolean;
-}> = ({ open, editing, onClose, onSubmit, saving }) => {
-  const [draft, setDraft] = useState<DraftState>(EMPTY_DRAFT);
-
-  React.useEffect(() => {
-    if (open) {
-      setDraft(
-        editing
-          ? {
-              title: editing.title,
-              body: editing.body,
-              category: editing.category,
-              audience: editing.audience,
-              pinned: editing.pinned,
-              expiresAt: editing.expiresAt ? editing.expiresAt.slice(0, 10) : "",
-            }
-          : EMPTY_DRAFT
-      );
-    }
-  }, [open, editing]);
-
-  const valid = draft.title.trim() && draft.body.trim();
-
-  return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      size="lg"
-      title={editing ? "Edit announcement" : "New announcement"}
-      description="Share news, events or policy updates with your team."
-      icon={<MegaphoneIcon className="h-5 w-5" />}
-      footer={
-        <div className="flex w-full justify-end gap-2">
-          <Button variant="secondary" className="text-sm" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button variant="primary" className="text-sm"
-            onClick={() => valid && onSubmit(draft)}
-            disabled={!valid || saving}>
-            {saving ? "Posting..." : editing ? "Save changes" : "Post announcement"}
-          </Button>
-        </div>
-      }
-    >
-      <div className="space-y-5">
-        <div>
-          <label className="form-label">Title</label>
-          <Input
-            autoFocus
-            value={draft.title}
-            onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-            placeholder="e.g. Office closed for the long weekend"
-            maxLength={160}
-          />
-        </div>
-
-        <div>
-          <label className="form-label">Content</label>
-          <textarea
-            value={draft.body}
-            onChange={(e) => setDraft({ ...draft, body: e.target.value })}
-            placeholder="Write the details of your announcement..."
-            rows={6}
-            maxLength={8000}
-            className={`${FIELD} resize-y leading-relaxed`}
-          />
-        </div>
-
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div>
-            <label className="form-label">Category</label>
-            <Select
-              value={draft.category}
-              onChange={(v) => setDraft({ ...draft, category: v })}
-              options={CATEGORY_KEYS.map((k) => ({
-                value: k,
-                label: CATEGORIES[k].label,
-              }))}
-            />
-          </div>
-          <div>
-            <label className="form-label">Audience</label>
-            <Select
-              value={draft.audience}
-              onChange={(v) => setDraft({ ...draft, audience: v as "all" | "admins" })}
-              options={[
-                { value: "all", label: "Everyone" },
-                { value: "admins", label: "HR / Admins only" },
-              ]}
-            />
-          </div>
-        </div>
-
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div>
-            <label className="form-label">
-              Auto-expire{" "}
-              <span className="font-normal text-gray-400">(optional)</span>
-            </label>
-            <DatePicker
-              value={draft.expiresAt}
-              onChange={(v) => setDraft({ ...draft, expiresAt: v })}
-              placeholder="No expiry"
-            />
-          </div>
-          <div>
-            <label className="form-label">Visibility</label>
-            <button
-              type="button"
-              onClick={() => setDraft({ ...draft, pinned: !draft.pinned })}
-              className="flex w-full items-center justify-between rounded-full bg-[var(--card-surface)] px-4 py-3 text-sm ring-1 ring-inset ring-gray-200/70 transition-shadow dark:ring-white/10"
-            >
-              <span className="font-medium text-gray-700 dark:text-gray-200">
-                Pin to top
-              </span>
-              <span
-                className={`relative h-6 w-10 flex-shrink-0 rounded-full transition-colors ${
-                  draft.pinned ? "" : "bg-gray-200 dark:bg-gray-700"
-                }`}
-                style={draft.pinned ? { background: "var(--accent)" } : undefined}
-              >
-                <span
-                  className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
-                    draft.pinned ? "right-0.5" : "left-0.5"
-                  }`}
-                />
-              </span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </Modal>
-  );
-};
-
-/* ------------------------------------------------------------------ */
-/*  Page                                                               */
-/* ------------------------------------------------------------------ */
 const AnnouncementsPage: React.FC = () => {
   const { user } = useAuth();
   const canManage = user?.role === "admin";
   const qc = useQueryClient();
 
-  const [category, setCategory] = useState("all");
+  const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
-  const [modalOpen, setModalOpen] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [composerOpen, setComposerOpen] = useState(false);
   const [editing, setEditing] = useState<Announcement | null>(null);
   const [confirmDel, setConfirmDel] = useState<Announcement | null>(null);
 
-  // The input stays bound to `search` so typing is instant; only the query key
-  // trails it. Keying directly off `search` fired one request per keystroke.
-  const debouncedSearch = useDebouncedValue(search.trim(), 300);
+  // Typing stays instant; only the request trails it.
+  const q = useDebouncedValue(search.trim(), 300);
 
   const { data, isLoading } = useQuery({
-    queryKey: ["announcements", category, debouncedSearch],
+    queryKey: ["announcements", "board", q],
     queryFn: async () => {
       const res = await announcementsAPI.getAnnouncements({
-        category: category === "all" ? undefined : category,
-        search: debouncedSearch || undefined,
+        limit: 200,
+        search: q || undefined,
       });
-      return res.data as { announcements: Announcement[]; pagination: any };
+      return res.data as ListResponse;
     },
-    staleTime: 30 * 1000,
+    staleTime: 30_000,
     placeholderData: (prev) => prev,
   });
 
-  const items = data?.announcements ?? [];
+  const all = useMemo(() => data?.announcements ?? [], [data]);
 
-  const invalidate = () => {
-    qc.invalidateQueries({ queryKey: ["announcements"] });
+  /* ---------------- cache helpers ---------------- */
+  const patchItem = (id: string, fn: (a: Announcement) => Announcement) =>
+    qc.setQueriesData<ListResponse>(
+      { queryKey: ["announcements", "board"] },
+      (old) =>
+        old
+          ? {
+              ...old,
+              announcements: old.announcements.map((a) =>
+                a._id === id ? fn(a) : a,
+              ),
+            }
+          : old,
+    );
+  const refreshDashboard = () =>
     qc.invalidateQueries({ queryKey: ["dashboard-announcements"] });
+  const refreshAll = () => {
+    qc.invalidateQueries({ queryKey: ["announcements"] });
+    refreshDashboard();
   };
 
+  /* ---------------- mutations ---------------- */
+  const toPayload = (d: Draft) => ({ ...d, expiresAt: d.expiresAt || null });
+
   const createMut = useMutation({
-    mutationFn: (draft: DraftState) =>
-      announcementsAPI.create({
-        ...draft,
-        expiresAt: draft.expiresAt || null,
-      }),
-    onSuccess: () => {
+    mutationFn: (d: Draft) => announcementsAPI.create(toPayload(d)),
+    onSuccess: (res) => {
       showSuccessToast("Announcement posted");
-      setModalOpen(false);
-      invalidate();
+      setComposerOpen(false);
+      setFilter("all");
+      const id = res?.data?.announcement?._id;
+      if (id) setOpenId(id);
+      refreshAll();
     },
     onError: (e: any) =>
-      showErrorToast(e?.response?.data?.message || "Could not post announcement"),
+      showErrorToast(
+        apiErrorMessage(e, "Could not post the announcement"),
+      ),
   });
 
   const updateMut = useMutation({
-    mutationFn: ({ id, draft }: { id: string; draft: DraftState }) =>
-      announcementsAPI.update(id, { ...draft, expiresAt: draft.expiresAt || null }),
+    mutationFn: ({ id, d }: { id: string; d: Draft }) =>
+      announcementsAPI.update(id, toPayload(d)),
     onSuccess: () => {
-      showSuccessToast("Announcement updated");
-      setModalOpen(false);
+      showSuccessToast("Changes saved");
+      setComposerOpen(false);
       setEditing(null);
-      invalidate();
+      refreshAll();
     },
     onError: (e: any) =>
-      showErrorToast(e?.response?.data?.message || "Could not update announcement"),
+      showErrorToast(
+        apiErrorMessage(e, "Could not save the changes"),
+      ),
   });
 
   const deleteMut = useMutation({
     mutationFn: (id: string) => announcementsAPI.remove(id),
-    onSuccess: () => {
+    onSuccess: (_r, id) => {
       showSuccessToast("Announcement deleted");
-      invalidate();
+      if (openId === id) setOpenId(null);
+      refreshAll();
     },
-    onError: () => showErrorToast("Could not delete announcement"),
+    onError: () => showErrorToast("Could not delete the announcement"),
   });
 
   const pinMut = useMutation({
-    mutationFn: ({ id, pinned }: { id: string; pinned: boolean }) =>
-      announcementsAPI.update(id, { pinned }),
-    onSuccess: invalidate,
+    mutationFn: (a: Announcement) =>
+      announcementsAPI.update(a._id, { pinned: !a.pinned }),
+    onSuccess: (_r, a) => {
+      showSuccessToast(a.pinned ? "Unpinned" : "Pinned to the top");
+      refreshAll();
+    },
+    onError: () => showErrorToast("Could not change the pin"),
   });
 
   const reactMut = useMutation({
     mutationFn: ({ id, emoji }: { id: string; emoji: string }) =>
       announcementsAPI.react(id, emoji),
-    onSuccess: invalidate,
+    // Show the choice at once; the server's answer then replaces it.
+    onMutate: ({ id, emoji }) =>
+      patchItem(id, (a) => {
+        const counts = { ...a.reactionCounts };
+        if (a.myReaction)
+          counts[a.myReaction] = Math.max(0, (counts[a.myReaction] || 0) - 1);
+        const takingBack = a.myReaction === emoji;
+        if (!takingBack) counts[emoji] = (counts[emoji] || 0) + 1;
+        return {
+          ...a,
+          reactionCounts: counts,
+          myReaction: takingBack ? null : emoji,
+        };
+      }),
+    onSuccess: (res, { id }) => {
+      const fresh = res?.data?.announcement as Announcement | undefined;
+      if (fresh) patchItem(id, () => fresh);
+      refreshDashboard();
+    },
+    onError: () => {
+      showErrorToast("Could not save your reaction");
+      qc.invalidateQueries({ queryKey: ["announcements", "board"] });
+    },
   });
 
   const readMut = useMutation({
     mutationFn: (id: string) => announcementsAPI.markRead(id),
-    onSuccess: invalidate,
+    onMutate: (id) =>
+      patchItem(id, (a) =>
+        a.hasRead ? a : { ...a, hasRead: true, readCount: a.readCount + 1 },
+      ),
+    onSuccess: refreshDashboard,
   });
 
+  /* ---------------- derived ---------------- */
   const stats = useMemo(() => {
-    const total = items.length;
-    const pinned = items.filter((a) => a.pinned).length;
-    const unread = items.filter((a) => !a.hasRead).length;
-    return { total, pinned, unread };
-  }, [items]);
+    const unread = all.filter((a) => !a.hasRead).length;
+    return {
+      total: all.length,
+      unread,
+      pinned: all.filter((a) => a.pinned).length,
+      week: all.filter(
+        (a) => differenceInCalendarDays(new Date(), new Date(a.createdAt)) < 7,
+      ).length,
+    };
+  }, [all]);
+
+  const counts = useMemo(() => {
+    const c: Record<string, number> = { all: all.length, unread: stats.unread };
+    for (const a of all) c[a.category] = (c[a.category] || 0) + 1;
+    return c;
+  }, [all, stats.unread]);
+
+  // In the Unread view the open post stays after it is read, so the row the
+  // person is reading doesn't vanish from under them.
+  const visible = useMemo(
+    () =>
+      all.filter((a) =>
+        filter === "all"
+          ? true
+          : filter === "unread"
+            ? !a.hasRead || a._id === openId
+            : a.category === filter,
+      ),
+    [all, filter, openId],
+  );
+
+  /* ---------------- actions ---------------- */
+  const openPost = (a: Announcement, scroll = false) => {
+    setOpenId(a._id);
+    if (!a.hasRead) readMut.mutate(a._id);
+    if (scroll) {
+      if (filter !== "all" && filter !== a.category) setFilter("all");
+      window.setTimeout(
+        () =>
+          document
+            .getElementById(`ann-${a._id}`)
+            ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+        60,
+      );
+    }
+  };
+  const toggle = (a: Announcement) =>
+    openId === a._id ? setOpenId(null) : openPost(a);
+
+  const markAllRead = () => {
+    const unread = all.filter((a) => !a.hasRead);
+    unread.forEach((a) => readMut.mutate(a._id));
+    if (unread.length) showSuccessToast(`Marked ${unread.length} as read`);
+  };
 
   const openCreate = () => {
     setEditing(null);
-    setModalOpen(true);
+    setComposerOpen(true);
   };
   const openEdit = (a: Announcement) => {
     setEditing(a);
-    setModalOpen(true);
+    setComposerOpen(true);
   };
 
+  const pick = (f: string) => {
+    setFilter(f);
+    document
+      .getElementById("ann-feed")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const bandStats: BandStat[] = [
+    {
+      key: "total",
+      label: "On the board",
+      value: stats.total,
+      caption: "Live posts you can see",
+      icon: NewspaperIcon,
+      badge: "rgb(var(--brand-600))",
+      onClick: () => pick("all"),
+    },
+    {
+      key: "unread",
+      label: "Unread",
+      value: stats.unread,
+      caption: stats.unread ? "Waiting for you" : "All caught up",
+      icon: EnvelopeIcon,
+      badge: "rgb(var(--info-500))",
+      attention: stats.unread > 0,
+      onClick: () => pick("unread"),
+    },
+    {
+      key: "pinned",
+      label: "Pinned",
+      value: stats.pinned,
+      caption: "Kept at the top",
+      icon: BookmarkIcon,
+      badge: "rgb(var(--warning-500))",
+    },
+    {
+      key: "week",
+      label: "This week",
+      value: stats.week,
+      caption: "Posted in the last 7 days",
+      icon: SparklesIcon,
+      badge: "rgb(var(--success-500))",
+    },
+  ];
+
+  const today = new Date().toLocaleDateString(undefined, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+
+  /* ---------------- render ---------------- */
   return (
-    <motion.div
-      variants={staggerContainer}
-      initial="initial"
-      animate="animate"
-      className="space-y-6"
-    >
-      {/* Header */}
-      <motion.div variants={staggerItem}>
-        <SectionHeader
-          variant="announcements"
-          eyebrow="Company news"
-          title="Announcements"
-          description={
-            canManage
-              ? "Post company news, events and updates to your whole team."
-              : "News, events and updates from your HR team."
-          }
-          illustration={sectionIllustration("announcements")}
-          action={
-            canManage ? (
-              <button
-                type="button"
-                onClick={openCreate}
-                className="sh-action-primary"
-              >
-                <PlusIcon className="h-4 w-4" />
-                New Announcement
-              </button>
-            ) : undefined
-          }
-        />
-      </motion.div>
-
-      {/* Stat row */}
-      <motion.div variants={staggerItem}>
-        <StatCardRow
-          tiles={[
-            {
-              label: "Total notices",
-              value: stats.total,
-              icon: <MegaphoneIcon className="h-5 w-5" />,
-            },
-            {
-              label: "Pinned",
-              value: stats.pinned,
-              icon: <BookmarkIcon className="h-5 w-5" />,
-            },
-            {
-              label: "Unread",
-              value: stats.unread,
-              icon: <EnvelopeOpenIcon className="h-5 w-5" />,
-            },
-          ]}
-        />
-      </motion.div>
-
-      {/* Filters */}
-      <motion.div
-        variants={staggerItem}
-        className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
-      >
-        <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {["all", ...CATEGORY_KEYS].map((c) => {
-            const active = category === c;
-            const FilterIcon = c === "all" ? null : CATEGORIES[c].icon;
-            return (
-              <button
-                key={c}
-                onClick={() => setCategory(c)}
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-                  active
-                    ? "text-white"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-700/60 dark:text-gray-300 dark:hover:bg-gray-700"
-                }`}
-                style={active ? { background: "var(--accent)" } : undefined}
-              >
-                {FilterIcon && <FilterIcon className="h-3.5 w-3.5" />}
-                {c === "all" ? "All" : CATEGORIES[c].label}
-              </button>
-            );
-          })}
-        </div>
-        <Input
-          icon={MagnifyingGlassIcon}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          onClear={() => setSearch("")}
-          clearable
-          placeholder="Search announcements"
-          className="sm:w-64"
-        />
-      </motion.div>
-
-      {/* Feed */}
-      {isLoading ? (
-        <LogoLoader label="Loading announcements..." minHClass="min-h-[420px]" />
-      ) : items.length === 0 ? (
-        <motion.div
-          variants={staggerItem}
-          className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 py-16 text-center dark:border-gray-700"
-        >
-          <div className="mb-4 grid h-16 w-16 place-items-center rounded-2xl text-gray-400 dark:text-gray-500">
-            <MegaphoneIcon className="h-8 w-8" />
-          </div>
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-            {search || category !== "all"
-              ? "No matching announcements"
-              : "No announcements yet"}
-          </h3>
-          <p className="mt-1 max-w-sm text-sm text-gray-500 dark:text-gray-400">
-            {canManage
-              ? "Post your first notice to keep everyone in the loop."
-              : "Check back soon - your HR team hasn't posted anything yet."}
+    <div className="space-y-6">
+      {/* Header, in the dashboard's style */}
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div className="min-w-0">
+          <p className="inline-flex items-center gap-2 text-[13px] font-medium text-gray-500 dark:text-gray-400">
+            <MegaphoneIcon className="h-4 w-4 text-brand-600 dark:text-brand-300" />
+            Company news - {today}
           </p>
-          {canManage && !search && category === "all" && (
-            <Button variant="primary" className="mt-5 gap-2" onClick={openCreate}>
-              <PlusIcon className="h-5 w-5" />
-              New Announcement
-            </Button>
+          <h1 className="mt-2 font-display text-[30px] font-bold leading-[1.08] tracking-[-0.04em] text-gray-900 dark:text-white xl:text-[38px]">
+            Announcements
+          </h1>
+          <p className="mt-2 max-w-[60ch] text-[14.5px] leading-relaxed text-gray-500 dark:text-gray-400">
+            {canManage
+              ? "Post news, events and policy changes. The people you choose are notified the moment a post goes up."
+              : "News, events and policy changes from your HR team."}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {stats.unread > 0 && (
+            <button
+              type="button"
+              onClick={markAllRead}
+              className="deck-focus inline-flex h-10 items-center gap-2 rounded-full border border-[var(--deck-edge)] bg-[var(--deck-card)] px-4 text-[13px] font-semibold text-gray-800 shadow-[var(--deck-shadow)] transition-colors hover:text-brand-700 dark:text-gray-100 dark:hover:text-white"
+            >
+              <CheckIcon className="h-4 w-4" />
+              Mark all as read
+            </button>
           )}
-        </motion.div>
-      ) : (
-        <motion.div variants={staggerContainer} className="grid gap-4 lg:grid-cols-2">
-          <AnimatePresence mode="popLayout">
-            {items.map((a, i) => (
-              <AnnouncementCard
-                key={a._id}
-                a={a}
-                index={i}
-                canManage={canManage}
-                onRead={() => readMut.mutate(a._id)}
-                onReact={(emoji) => reactMut.mutate({ id: a._id, emoji })}
-                onEdit={() => openEdit(a)}
-                onPin={() => pinMut.mutate({ id: a._id, pinned: !a.pinned })}
-                onDelete={() => setConfirmDel(a)}
-              />
-            ))}
-          </AnimatePresence>
-        </motion.div>
-      )}
+          {canManage && (
+            <button
+              type="button"
+              onClick={openCreate}
+              className="deck-focus inline-flex h-10 items-center gap-1.5 rounded-full bg-brand-600 px-4 text-[13px] font-semibold text-white shadow-[0_14px_28px_-14px_rgb(var(--brand-600))] transition-all hover:-translate-y-0.5 hover:bg-brand-700"
+            >
+              <PlusIcon className="h-4 w-4" />
+              New announcement
+            </button>
+          )}
+        </div>
+      </header>
 
-      {/* Modals */}
-      <AnnouncementModal
-        open={modalOpen}
+      <DeckGrid className="grid grid-cols-12 gap-6">
+        <Cell className="col-span-12 lg:col-span-7 xl:col-span-8">
+          <LeadCard
+            a={all[0]}
+            loading={isLoading}
+            onRead={(a) => openPost(a, true)}
+          />
+        </Cell>
+        <Cell className="col-span-12 lg:col-span-5 xl:col-span-4">
+          <ReadingCard
+            total={stats.total}
+            unread={stats.unread}
+            loading={isLoading}
+            onMarkAll={markAllRead}
+          />
+        </Cell>
+
+        <Cell className="col-span-12">
+          <StatBand
+            title="The board at a glance"
+            text={
+              stats.total
+                ? `${stats.total} live ${stats.total === 1 ? "post" : "posts"}, ${stats.week} of them from this week.`
+                : "Posts appear here as HR shares them."
+            }
+            loading={isLoading}
+            stats={bandStats}
+            action={
+              canManage
+                ? {
+                    title: "New announcement",
+                    text: "Notify your team",
+                    onClick: openCreate,
+                  }
+                : {
+                    title: "Read unread",
+                    text: stats.unread
+                      ? `${stats.unread} waiting`
+                      : "All caught up",
+                    onClick: () => pick("unread"),
+                  }
+            }
+          />
+        </Cell>
+
+        <Cell className="col-span-12 lg:col-span-7 xl:col-span-8">
+          <div id="ann-feed" className="h-full scroll-mt-24">
+            <FeedCard
+              items={visible}
+              loading={isLoading}
+              openId={openId}
+              canManage={canManage}
+              reactBusy={reactMut.isPending}
+              filter={filter}
+              setFilter={setFilter}
+              counts={counts}
+              search={search}
+              setSearch={setSearch}
+              onToggle={toggle}
+              onReact={(a, emoji) => reactMut.mutate({ id: a._id, emoji })}
+              onEdit={openEdit}
+              onPin={(a) => pinMut.mutate(a)}
+              onDelete={setConfirmDel}
+            />
+          </div>
+        </Cell>
+        <Cell className="col-span-12 space-y-6 lg:col-span-5 xl:col-span-4">
+          <CategoryCard
+            counts={counts}
+            total={stats.total}
+            active={filter}
+            onPick={pick}
+          />
+          <LovedCard items={all} onOpen={(a) => openPost(a, true)} />
+        </Cell>
+      </DeckGrid>
+
+      <Composer
+        open={composerOpen}
         editing={editing}
+        saving={createMut.isPending || updateMut.isPending}
         onClose={() => {
-          setModalOpen(false);
+          setComposerOpen(false);
           setEditing(null);
         }}
-        saving={createMut.isPending || updateMut.isPending}
-        onSubmit={(draft) =>
+        onSubmit={(d) =>
           editing
-            ? updateMut.mutate({ id: editing._id, draft })
-            : createMut.mutate(draft)
+            ? updateMut.mutate({ id: editing._id, d })
+            : createMut.mutate(d)
         }
       />
 
@@ -742,12 +449,12 @@ const AnnouncementsPage: React.FC = () => {
         }}
         loading={deleteMut.isPending}
         variant="danger"
-        title={`Delete “${confirmDel?.title}”?`}
-        description="This announcement will be permanently removed for everyone."
-        consequences={["This action cannot be undone."]}
+        title={`Delete "${confirmDel?.title ?? ""}"?`}
+        description="The post is removed for everyone, with its reactions and read receipts."
+        consequences={["This can't be undone."]}
         confirmLabel="Delete announcement"
       />
-    </motion.div>
+    </div>
   );
 };
 

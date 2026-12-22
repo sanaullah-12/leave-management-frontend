@@ -1,5 +1,5 @@
 /**
- * Nexora Assistant - local knowledge provider.
+ * Stafhive Assistant - local knowledge provider.
  *
  * Answers questions by matching them against the static knowledge base. This
  * is the only provider shipped today; it implements the same
@@ -121,7 +121,7 @@ function featuredFollowUps(
 
 export const localKnowledgeProvider: AssistantProvider = {
   id: "local-knowledge",
-  label: "Nexora guide",
+  label: "Stafhive guide",
 
   async ask(query: AssistantQuery, context: AssistantContext) {
     const { role } = context;

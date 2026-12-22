@@ -16,7 +16,6 @@ import {
 } from "@heroicons/react/24/outline";
 import Select from "../ui/Select";
 import SectionHeader from "../ui/SectionHeader";
-import { sectionIllustration } from "../ui/illustrations";
 import { Skeleton } from "../Skeletons";
 import { CARD } from "../../lib/surfaces";
 import type { StatusStyle } from "./constants";
@@ -83,7 +82,7 @@ interface PageHeaderProps {
  * What separates the screens is the icon in the eyebrow, which is why the
  * `icon` prop survived the move to a banner.
  *
- * Actions belong on the gradient, so they take the `sh-action` classes rather
+ * Actions take the shared `sh-action` classes rather
  * than the app's card-surface `btn-*` pair - see styles/section-header.css.
  */
 export const PayrollPageHeader: React.FC<PageHeaderProps> = ({
@@ -93,7 +92,6 @@ export const PayrollPageHeader: React.FC<PageHeaderProps> = ({
   actions,
 }) => (
   <SectionHeader
-    variant="payroll"
     eyebrow={
       <span className="inline-flex items-center gap-1.5">
         <Icon className="h-3.5 w-3.5" />
@@ -102,7 +100,6 @@ export const PayrollPageHeader: React.FC<PageHeaderProps> = ({
     }
     title={title}
     description={subtitle}
-    illustration={sectionIllustration("payroll")}
     action={actions}
   />
 );

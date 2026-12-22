@@ -1,70 +1,28 @@
+import type React from "react";
 import type { ReactElement } from "react";
 import toast from "react-hot-toast";
-import {
-  TOAST_ICON,
-  resolveIcon,
-  type ToastIconName,
-} from "./toastIcons";
+import { TOAST_ICON, resolveIcon, type ToastIconName } from "./toastIcons";
 
 export type { ToastIconName };
 
 type ToastType = "success" | "error" | "warning" | "info" | "loading";
 
 /**
- * One toast surface, shared by every helper below.
+ * The kind of toast, passed along to the card that draws it.
  *
- * Two things changed here.
- *
- * The colours are CSS variables rather than hexes. react-hot-toast takes
- * inline styles, and a `var()` in an inline style resolves against the
- * element's own computed context - so `var(--surface-overlay)` is the light
- * panel on a light page and the dark panel on a dark one, with nothing in
- * JavaScript deciding which.
- *
- * That let the `isDarkMode()` helper go, which was also wrong: it fell back to
- * `prefers-color-scheme`, so someone who had picked Light while their OS was
- * in dark mode got dark toasts over a light app. The app's mode lives on
- * `<html class="dark">`, and letting CSS answer the question means the toast
- * cannot disagree with the page it is sitting on.
- *
- * The per-type gradients are gone too. Every toast is now the same panel as
- * every menu and modal, marked by a 4px rail in the status colour - one
- * surface, one signal. The gradients were eight hand-written pairs (a "dark
- * emerald gradient", a "light amber gradient", and so on) that between them
- * put five different backgrounds behind what is, in every case, a line of
- * text and an icon.
+ * Every toast is drawn by components/ui/ToastCard, which the Toaster in
+ * App.tsx renders. react-hot-toast only knows success, error and loading, so
+ * warning and info would otherwise arrive as the same blank toast; the kind
+ * travels as a custom property on the style, the one free-form field a toast
+ * carries through to its renderer. Nothing reads it as CSS.
  */
-const TOAST_BASE = {
-  background: "var(--surface-overlay)",
-  color: "var(--text-primary)",
-  border: "1px solid var(--border-default)",
-  borderRadius: "12px",
-  fontSize: "14px",
-  fontWeight: "500",
-  padding: "12px 16px",
-  boxShadow: "var(--shadow-lg)",
-} as const;
-
-/** The rail down the leading edge - the only thing that differs by type. */
-const RAIL: Record<ToastType, string> = {
-  success: "var(--success)",
-  error: "var(--danger)",
-  warning: "var(--warning)",
-  info: "var(--brand)",
-  loading: "var(--text-muted)",
-};
-
-const getThemedToastStyle = (type: ToastType) => ({
-  ...TOAST_BASE,
-  // Logical, not `borderLeft`: this app ships an RTL locale, and the rail
-  // belongs on the side the text starts from.
-  borderInlineStart: `4px solid ${RAIL[type]}`,
-});
+const getThemedToastStyle = (type: ToastType) =>
+  ({ ["--toast-kind"]: type }) as React.CSSProperties;
 
 // Custom toast helper functions with consistent theming
 export const showSuccessToast = (
   message: string,
-  options?: { duration?: number; icon?: ToastIconName | ReactElement }
+  options?: { duration?: number; icon?: ToastIconName | ReactElement },
 ) => {
   return toast.success(message, {
     duration: options?.duration || 5000,
@@ -75,7 +33,7 @@ export const showSuccessToast = (
 
 export const showErrorToast = (
   message: string,
-  options?: { duration?: number; icon?: ToastIconName | ReactElement }
+  options?: { duration?: number; icon?: ToastIconName | ReactElement },
 ) => {
   return toast.error(message, {
     duration: options?.duration || 6000,
@@ -86,7 +44,7 @@ export const showErrorToast = (
 
 export const showWarningToast = (
   message: string,
-  options?: { duration?: number; icon?: ToastIconName | ReactElement }
+  options?: { duration?: number; icon?: ToastIconName | ReactElement },
 ) => {
   return toast(message, {
     duration: options?.duration || 5000,
@@ -97,7 +55,7 @@ export const showWarningToast = (
 
 export const showInfoToast = (
   message: string,
-  options?: { duration?: number; icon?: ToastIconName | ReactElement }
+  options?: { duration?: number; icon?: ToastIconName | ReactElement },
 ) => {
   return toast(message, {
     duration: options?.duration || 4000,
@@ -123,13 +81,13 @@ export const showLeaveSubmissionSuccess = (days: number, leaveType: string) => {
       style: {
         ...getThemedToastStyle("success"),
       },
-    }
+    },
   );
 };
 
 export const showLeaveApprovalSuccess = (
   employeeName: string,
-  days: number
+  days: number,
 ) => {
   const dayText = days === 1 ? "day" : "days";
   return toast.success(
@@ -140,7 +98,7 @@ export const showLeaveApprovalSuccess = (
       style: {
         ...getThemedToastStyle("success"),
       },
-    }
+    },
   );
 };
 
@@ -163,7 +121,7 @@ export const showInviteSuccess = (employeeName: string, email: string) => {
       style: {
         ...getThemedToastStyle("success"),
       },
-    }
+    },
   );
 };
 
@@ -176,7 +134,7 @@ export const showConnectionError = () => {
       style: {
         ...getThemedToastStyle("error"),
       },
-    }
+    },
   );
 };
 
@@ -194,7 +152,7 @@ export const showActionToast = (
     duration?: number;
     icon?: ToastIconName | ReactElement;
     type?: "info" | "warning";
-  }
+  },
 ) => {
   const type = options?.type || "info";
   return toast(`${message} - ${actionLabel}`, {
@@ -212,7 +170,7 @@ export const showActionToast = (
 export const showSystemToast = (
   message: string,
   type: "maintenance" | "update" | "security" = "update",
-  options?: { duration?: number }
+  options?: { duration?: number },
 ) => {
   return toast(message, {
     duration: options?.duration || 10000,
@@ -244,7 +202,7 @@ export const showPromiseToast = <T>(
     loading: string;
     success: string | ((data: T) => string);
     error: string | ((error: any) => string);
-  }
+  },
 ) => {
   return toast.promise(
     promise,
@@ -267,6 +225,6 @@ export const showPromiseToast = <T>(
       error: {
         style: getThemedToastStyle("error"),
       },
-    }
+    },
   );
 };

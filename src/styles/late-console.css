@@ -2,7 +2,7 @@
    Attendance console
    --------------------------------------------------------------------------
    A self-contained surface for the late-arrivals report. It is the one screen
-   in Nexora that is a monitoring console rather than a form, so it keeps its
+   in Stafhive that is a monitoring console rather than a form, so it keeps its
    own density and its own severity language - but not its own mode.
 
    It used to be dark unconditionally: the page carried `force-dark`, which put

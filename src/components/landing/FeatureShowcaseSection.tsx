@@ -352,7 +352,7 @@ const FeatureShowcaseSection: React.FC = () => (
             One platform, <GradientText>every workflow</GradientText>
           </>
         }
-        description="From the first clock-in to the final approval, Nexora covers the entire employee lifecycle, with the polish of a product people actually enjoy."
+        description="From the first clock-in to the final approval, Stafhive covers the entire employee lifecycle, with the polish of a product people actually enjoy."
       />
     </div>
 

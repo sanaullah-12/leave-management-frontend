@@ -15,14 +15,15 @@ import type {
 
 export const PAGE_FONT_FAMILIES = [
   "Georgia, 'Times New Roman', serif",
-  "'Geist', ui-sans-serif, system-ui, sans-serif",
+  "'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif",
   "'Times New Roman', Times, serif",
   "Arial, Helvetica, sans-serif",
   "'Courier New', monospace",
 ] as const;
 
 export const HEADING_FONT_FAMILIES = [
-  "'Geist', ui-sans-serif, system-ui, sans-serif",
+  "'Inter Variable', ui-sans-serif, system-ui, sans-serif",
+  "'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif",
   "Georgia, 'Times New Roman', serif",
   "'Times New Roman', Times, serif",
   "Arial, Helvetica, sans-serif",
@@ -30,7 +31,8 @@ export const HEADING_FONT_FAMILIES = [
 
 /** Preset accents HR can pick without opening a colour wheel. */
 export const BRAND_ACCENTS = [
-  { label: "Nexora Orange", value: "#ed5f0c" },
+  { label: "Stafhive Blue", value: "#1d4ed8" },
+  { label: "Stafhive Sky", value: "#0284c7" },
   { label: "Deep Navy", value: "#1e3a5f" },
   { label: "Emerald", value: "#047857" },
   { label: "Burgundy", value: "#9f1239" },

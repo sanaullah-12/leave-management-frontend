@@ -129,13 +129,13 @@ const MobileTabBar: React.FC<MobileTabBarProps> = ({ items, center }) => {
             className="-mt-5 flex h-14 w-14 items-center justify-center rounded-full ring-4 ring-[var(--card-surface)]"
             style={{
               // Three stops travelling from a lightened accent through the
-              // accent itself into the brand green of the Nexora mark. A single
+              // accent itself into the brand green of the Stafhive mark. A single
               // flat fill reads as a plain button; the sweep is what makes the
               // centre action look deliberate. Every stop is derived from
               // --accent, so it re-tints with the user's theme instead of
               // pinning a brand blue.
               backgroundImage:
-                "linear-gradient(140deg, color-mix(in srgb, var(--accent) 78%, white) 0%, var(--accent) 45%, color-mix(in srgb, var(--accent) 40%, #22c55e) 100%)",
+                "linear-gradient(140deg, color-mix(in srgb, var(--accent) 78%, white) 0%, var(--accent) 45%, color-mix(in srgb, var(--accent) 70%, #0f1e5a) 100%)",
               boxShadow:
                 "0 8px 20px color-mix(in srgb, var(--accent) 45%, transparent)",
             }}

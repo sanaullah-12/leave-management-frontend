@@ -8,9 +8,9 @@ import useEcosystemTimeline from "./useEcosystemTimeline";
 import "./auth-hero.css";
 
 /**
- * The Nexora ecosystem, animated.
+ * The Stafhive ecosystem, animated.
  *
- * This is the whole hero: a Nexora core, a connector out to every module, a
+ * This is the whole hero: a Stafhive core, a connector out to every module, a
  * floating card per module, and a notification pill. Cards are rendered in
  * reveal order (not visual order) so the timeline can simply stagger over them
  * in DOM order; their position comes from the anchor in `ecosystem.ts`.

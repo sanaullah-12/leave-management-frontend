@@ -1,7 +1,7 @@
 {
   "brand": {
-    "name": "Nexora",
-    "tagline": "Das HRMS-System",
+    "name": "Stafhive",
+    "tagline": "HR-Management-System",
     "workspace": "Arbeitsbereich"
   },
   "search": {
@@ -82,5 +82,10 @@
     "wfhRequests": "Homeoffice-Anträge",
     "workFromHome": "Homeoffice",
     "language": "Sprache"
+  },
+  "sheet": {
+    "jumpTo": "Springe zu",
+    "account": "Konto",
+    "alerts": "Hinweise"
   }
 }

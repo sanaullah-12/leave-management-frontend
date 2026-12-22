@@ -9,7 +9,7 @@
  * the approach already proven in Document Studio - same fidelity, same
  * behaviour, no second rendering engine to reason about.
  */
-import logoUrl from "../../assets/nexora-logo.png";
+import logoUrl from "../../assets/stafhive-logo.png";
 import { composePayslipHtml, payslipFileName } from "./payslipTemplate";
 import { formatPeriod } from "./formatters";
 import type { PayrollSettings, Payslip } from "./types";

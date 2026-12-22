@@ -377,10 +377,11 @@ const MobileAttendance: React.FC<Props> = (props) => {
     <div className="lg:hidden">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-gray-900 dark:text-white">
+          {/* The app bar already shows the screen name. */}
+          <h1 className="sr-only">
             Attendance
           </h1>
-          <p className="mt-1 truncate text-[12px] text-gray-400 dark:text-gray-500">
+          <p className="truncate text-[13px] text-gray-500 dark:text-gray-500">
             {subtitle}
           </p>
         </div>

@@ -234,9 +234,9 @@ const PayrollDashboardPage: React.FC = () => {
           {/* ---- Cost trend + this month's summary ---- */}
           <motion.div
             variants={staggerItem}
-            className="grid grid-cols-1 gap-4 lg:grid-cols-3"
+            className="grid grid-cols-1 gap-4 xl:grid-cols-3"
           >
-            <section className={`${DASH_CARD} p-5 lg:col-span-2`}>
+            <section className={`${DASH_CARD} p-5 xl:col-span-2`}>
               <AccentEdge color={accent} />
               <AccentGlow color={accent} />
 
@@ -398,9 +398,9 @@ const PayrollDashboardPage: React.FC = () => {
           {/* ---- Transaction history + payroll cycle ---- */}
           <motion.div
             variants={staggerItem}
-            className="grid grid-cols-1 gap-4 lg:grid-cols-3"
+            className="grid grid-cols-1 gap-4 xl:grid-cols-3"
           >
-            <section className={`${DASH_CARD} p-5 lg:col-span-2`}>
+            <section className={`${DASH_CARD} p-5 xl:col-span-2`}>
               <AccentEdge color={accent} />
               <CardHead
                 icon={ReceiptPercentIcon}
