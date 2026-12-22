@@ -17,21 +17,22 @@ import type { LeaveRow } from "./leaveParts";
  *
  * The 2 PM rule records a working day with no punch, leave or work-from-home
  * request as leave. The person it charged says what happened here; an admin
- * approves (the day becomes the leave type they chose, or is removed if they
- * were at work) or declines (the day stays as recorded).
+ * approves (their reason replaces the recorded one, and the day becomes the
+ * leave type they chose, or is removed if they were at work) or declines (the
+ * day stays as recorded).
  */
 
 export const OUTCOMES = [
-  { key: "sick", label: "I was sick", result: "sick leave", icon: HeartIcon },
   {
     key: "casual",
-    label: "Personal matter",
+    label: "Casual leave",
     result: "casual leave",
     icon: Square2StackIcon,
   },
+  { key: "sick", label: "Sick leave", result: "sick leave", icon: HeartIcon },
   {
     key: "emergency",
-    label: "Emergency",
+    label: "Emergency leave",
     result: "emergency leave",
     icon: BoltIcon,
   },
@@ -81,7 +82,7 @@ const AutoLeaveExplain: React.FC<Props> = ({ leave, isAdmin }) => {
     mutationFn: () =>
       leavesAPI.explainAutoLeave(leave._id, { outcome, note: note.trim() }),
     onSuccess: () => {
-      showSuccessToast("Explanation sent to your admin");
+      showSuccessToast("New reason sent to your admin");
       setOpen(false);
       refresh();
     },
@@ -97,9 +98,7 @@ const AutoLeaveExplain: React.FC<Props> = ({ leave, isAdmin }) => {
       }),
     onSuccess: (_res, decision) => {
       showSuccessToast(
-        decision === "approved"
-          ? "Explanation approved"
-          : "Explanation declined",
+        decision === "approved" ? "Reason approved" : "Reason declined",
       );
       refresh();
     },
@@ -124,10 +123,10 @@ const AutoLeaveExplain: React.FC<Props> = ({ leave, isAdmin }) => {
       </p>
       <p className="mt-1.5 text-[13.5px] leading-relaxed text-gray-700 dark:text-gray-300">
         No punch, leave or work-from-home request was found for this day by the
-        2:00 PM cutoff, so it was recorded as leave.
+        2:00 PM cutoff, so it was recorded as leave with an automatic reason.
         {!isAdmin &&
           !ex?.status &&
-          " If something else happened, tell your admin."}
+          " Write the real reason and your admin will approve it."}
       </p>
 
       {ex?.status && chosen && (
@@ -161,7 +160,9 @@ const AutoLeaveExplain: React.FC<Props> = ({ leave, isAdmin }) => {
           )}
           {ex.status === "pending" && (
             <p className="mt-1.5 text-[12px] text-gray-500 dark:text-gray-400">
-              If approved, the day becomes {chosen.result}.
+              {ex.outcome === "worked"
+                ? "If approved, the leave is removed."
+                : `If approved, this becomes the reason and the day is recorded as ${chosen.result}.`}
             </p>
           )}
           {ex.status !== "pending" && ex.reviewComment && (
@@ -207,17 +208,33 @@ const AutoLeaveExplain: React.FC<Props> = ({ leave, isAdmin }) => {
       {canExplain && !open && (
         <button
           type="button"
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            setOutcome(outcomeOf(leave.leaveType) ? leave.leaveType : "casual");
+            setOpen(true);
+          }}
           className="mt-4 h-11 w-full rounded-full bg-brand-600 text-[13.5px] font-semibold text-white transition-colors hover:bg-brand-700"
         >
-          {ex?.status === "rejected" ? "Explain again" : "Explain this day"}
+          {ex?.status === "rejected"
+            ? "Write the reason again"
+            : "Write the reason"}
         </button>
       )}
 
       {canExplain && open && (
         <div className="mt-4">
           <p className="text-[12.5px] font-semibold text-gray-700 dark:text-gray-200">
-            What happened?
+            Your reason
+          </p>
+          <textarea
+            value={note}
+            onChange={(e) => setNote(e.target.value.slice(0, 500))}
+            rows={3}
+            placeholder="For example: I had a fever and could not come in."
+            aria-label="Reason"
+            className="mt-2 block w-full resize-none rounded-2xl bg-[var(--deck-card)] px-4 py-3 text-[13.5px] leading-relaxed text-gray-900 outline-none ring-1 ring-inset ring-[var(--deck-line)] placeholder:text-gray-400 focus:ring-2 focus:ring-brand-500/50 dark:text-gray-100"
+          />
+          <p className="mt-4 text-[12.5px] font-semibold text-gray-700 dark:text-gray-200">
+            Record the day as
           </p>
           <div className="mt-2 grid grid-cols-2 gap-2">
             {OUTCOMES.map((o) => {
@@ -241,14 +258,6 @@ const AutoLeaveExplain: React.FC<Props> = ({ leave, isAdmin }) => {
               );
             })}
           </div>
-          <textarea
-            value={note}
-            onChange={(e) => setNote(e.target.value.slice(0, 500))}
-            rows={3}
-            placeholder="For example: I had a fever and could not come in."
-            aria-label="Explanation"
-            className="mt-3 block w-full resize-none rounded-2xl bg-[var(--deck-card)] px-4 py-3 text-[13.5px] leading-relaxed text-gray-900 outline-none ring-1 ring-inset ring-[var(--deck-line)] placeholder:text-gray-400 focus:ring-2 focus:ring-brand-500/50 dark:text-gray-100"
-          />
           <div className="mt-3 flex gap-2.5">
             <button
               type="button"
