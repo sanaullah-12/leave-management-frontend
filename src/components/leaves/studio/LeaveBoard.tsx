@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import AutoLeaveExplain from "../AutoLeaveExplain";
 import {
   AnimatePresence,
   LayoutGroup,
@@ -396,6 +397,21 @@ const Ticket = React.forwardRef<HTMLDivElement, TicketProps>(function Ticket(
                 />
                 {st.label}
               </motion.span>
+            )}
+            {leave.isAutoMarked && (
+              <span
+                className={`inline-flex h-5 items-center rounded-full px-2 text-[10.5px] font-semibold ${
+                  leave.explanation?.status === "pending"
+                    ? "bg-amber-50 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300"
+                    : "bg-[var(--deck-well)] text-gray-500 dark:text-gray-400"
+                }`}
+              >
+                {leave.explanation?.status === "pending"
+                  ? isAdmin
+                    ? "Explanation to review"
+                    : "Explanation sent"
+                  : "Automatic"}
+              </span>
             )}
 
             {isAdmin && pending && (
@@ -860,6 +876,8 @@ const Pass: React.FC<{
           </p>
         </motion.div>
       )}
+
+      <AutoLeaveExplain leave={leave} isAdmin={isAdmin} />
 
       {pending && !isAdmin && (
         <motion.p

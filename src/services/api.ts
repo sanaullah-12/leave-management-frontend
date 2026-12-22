@@ -314,6 +314,15 @@ export const leavesAPI = {
     data: { status: string; reviewComments?: string }
   ) => api.put(`/leaves/${id}/review`, data),
 
+  /** The employee's account of a day the 2 PM rule recorded as leave. */
+  explainAutoLeave: (id: string, data: { outcome: string; note: string }) =>
+    api.post(`/leaves/${id}/explanation`, data),
+
+  reviewExplanation: (
+    id: string,
+    data: { decision: "approved" | "rejected"; comment?: string }
+  ) => api.put(`/leaves/${id}/explanation/review`, data),
+
   getLeaveBalance: (employeeId?: string) => {
     const url = employeeId
       ? `/leaves/balance/${employeeId}`
