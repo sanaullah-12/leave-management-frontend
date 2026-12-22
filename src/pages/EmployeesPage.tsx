@@ -1,672 +1,628 @@
-import React, { useState } from "react";
-import { motion } from "framer-motion";
-import SectionHeader from "../components/ui/SectionHeader";
+import React from "react";
 import { useNavigate } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  ArrowPathIcon,
+  DocumentChartBarIcon,
+  MagnifyingGlassIcon,
+  NoSymbolIcon,
+  PowerIcon,
+  ShieldCheckIcon,
+  Squares2X2Icon,
+  TrashIcon,
+  UserIcon,
+  UserPlusIcon,
+  UsersIcon,
+  ListBulletIcon,
+  XMarkIcon,
+  ArrowTopRightOnSquareIcon,
+} from "@heroicons/react/24/outline";
 import { useAuth } from "../context/AuthContext";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { usersAPI } from "../services/api";
-// import { useNotifications } from "../components/NotificationSystem"; // Removed for Socket.IO implementation
-import LoadingSpinner from "../components/LoadingSpinner";
-import LogoLoader from "../components/LogoLoader";
+import useRosterDay from "../hooks/useRosterDay";
 import EmployeeInviteModal from "../components/EmployeeInviteModal";
 import AdminInviteModal from "../components/AdminInviteModal";
-import Avatar from "../components/Avatar";
-import useListRowMotion from "../hooks/useListRowMotion";
-import DatePicker from "../components/ui/DatePicker";
-import MobileEmployeeList from "../components/employees/MobileEmployeeList";
+import { Card, EmptyNote, Shimmer } from "../components/dashboard/deck/primitives";
+import { toneOf } from "../components/dashboard/deck/primitives";
+import { DECK_EASE } from "../components/dashboard/deck/motionKit";
+import TeamOverview, {
+  TODAY_PARTS,
+  type TodayKey,
+} from "../components/people/TeamOverview";
+import { PersonCard, PersonPhoneRow, PersonRow } from "../components/people/PersonTile";
+import PersonPanel from "../components/people/PersonPanel";
 import {
-  PlusIcon,
-  UserIcon,
-  TrashIcon,
-  ExclamationTriangleIcon,
-  MagnifyingGlassIcon,
-  DocumentChartBarIcon,
-  ShieldCheckIcon,
-  ArrowPathIcon,
-  CalendarDaysIcon,
-} from "@heroicons/react/24/outline";
-import "../styles/design-system.css";
-
-import Input from "../components/ui/Input";
-import Button from "../components/ui/Button";
+  accountOf,
+  byDepartment,
+  deptOf,
+  matches,
+  type AccountState,
+  type Person,
+  type TodayRow,
+} from "../components/people/peopleParts";
+import type { DropdownSection } from "../components/ui/Dropdown";
 import { apiErrorMessage } from "../utils/apiError";
+import { showErrorToast, showSuccessToast } from "../utils/toastHelpers";
 
-/** One label style for the toolbar, so four cells cannot drift apart. */
-const FIELD_LABEL =
-  "mb-2 block text-sm font-medium text-gray-900 dark:text-gray-100";
+/**
+ * People: the team directory.
+ *
+ * Two cards say who the team is and where it is today; their figures double
+ * as filters. Below them the directory, grouped by department, as cards or
+ * as a list. Clicking anyone opens their panel, which holds every action:
+ * the full profile, their report, switching access off and on, and deleting.
+ */
+
+const PAGE = 200;
+
+/** Every account of a role, however many pages the server splits it into. */
+const fetchAll = async (
+  get: (page: number, limit: number) => Promise<any>,
+  key: "employees" | "admins",
+): Promise<Person[]> => {
+  const all: Person[] = [];
+  for (let page = 1; page <= 50; page += 1) {
+    const res = await get(page, PAGE);
+    const body = res?.data ?? res;
+    const list: Person[] = body?.[key] ?? body?.data?.[key] ?? [];
+    all.push(...list);
+    const pages = body?.pagination?.pages ?? 1;
+    if (page >= pages || list.length < PAGE) break;
+  }
+  return all;
+};
+
+const officeDay = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+const todayKeyOf = (p: Person, rows: Map<string, TodayRow>): TodayKey | null => {
+  if (accountOf(p) !== "active" || p.role === "admin") return null;
+  const row = p.employeeId ? rows.get(String(p.employeeId)) : undefined;
+  const tone = row ? toneOf(row.status) : "none";
+  if (tone === "onTime") return "office";
+  if (tone === "late") return "late";
+  if (tone === "remote") return "remote";
+  if (tone === "leave") return "leave";
+  return "out";
+};
+
+type Tab = "employees" | "admins";
+type View = "cards" | "list";
+
+const VIEW_KEY = "people.view";
 
 const EmployeesPage: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const listRow = useListRowMotion(true);
   const queryClient = useQueryClient();
-  // const { addNotification } = useNotifications(); // Removed for Socket.IO implementation
-  const [showInviteModal, setShowInviteModal] = useState(false);
-  const [showAdminInviteModal, setShowAdminInviteModal] = useState(false);
-  const [deleteConfirm, setDeleteConfirm] = useState<{
-    show: boolean;
-    employee: any;
-  }>({
-    show: false,
-    employee: null,
+  const reduce = useReducedMotion();
+  const isAdmin = user?.role === "admin";
+
+  const [tab, setTab] = React.useState<Tab>("employees");
+  const [view, setView] = React.useState<View>(() =>
+    (localStorage.getItem(VIEW_KEY) as View) === "list" ? "list" : "cards",
+  );
+  const [query, setQuery] = React.useState("");
+  const [account, setAccount] = React.useState<AccountState | "all">("all");
+  const [department, setDepartment] = React.useState<string | null>(null);
+  const [todayFilter, setTodayFilter] = React.useState<TodayKey | null>(null);
+  const [openId, setOpenId] = React.useState<string | null>(null);
+  const [inviteEmployee, setInviteEmployee] = React.useState(false);
+  const [inviteAdmin, setInviteAdmin] = React.useState(false);
+  const [deleteError, setDeleteError] = React.useState("");
+  const [phone, setPhone] = React.useState(() => window.innerWidth < 640);
+
+  React.useEffect(() => {
+    const onResize = () => setPhone(window.innerWidth < 640);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  React.useEffect(() => {
+    localStorage.setItem(VIEW_KEY, view);
+  }, [view]);
+
+  const employeesQ = useQuery({
+    queryKey: ["people", "employees"],
+    queryFn: () => fetchAll(usersAPI.getEmployees, "employees"),
+    enabled: isAdmin,
+    refetchOnWindowFocus: false,
   });
-  const [error, setError] = useState<string>("");
-  const [activeTab, setActiveTab] = useState<"employees" | "admins">(
-    "employees"
+  const adminsQ = useQuery({
+    queryKey: ["people", "admins"],
+    queryFn: () => fetchAll(usersAPI.getAdmins, "admins"),
+    enabled: isAdmin,
+    refetchOnWindowFocus: false,
+  });
+  const day = officeDay();
+  const roster = useRosterDay(day, day, "day", { enabled: isAdmin });
+
+  const employees = employeesQ.data ?? [];
+  const admins = adminsQ.data ?? [];
+  const people = tab === "employees" ? employees : admins;
+
+  const todayRows = React.useMemo(() => {
+    const m = new Map<string, TodayRow>();
+    for (const r of (roster.data?.rows ?? []) as any[]) {
+      if (r?.employeeId) m.set(String(r.employeeId), r as TodayRow);
+    }
+    return m;
+  }, [roster.data]);
+
+  const accounts = React.useMemo(() => {
+    const c: Record<AccountState, number> = { active: 0, invited: 0, inactive: 0 };
+    employees.forEach((p) => (c[accountOf(p)] += 1));
+    return c;
+  }, [employees]);
+
+  const departments = React.useMemo(
+    () =>
+      byDepartment(employees)
+        .map((g) => ({ name: g.name, count: g.people.length }))
+        .sort((a, b) => b.count - a.count),
+    [employees],
   );
 
-  // Search functionality state
-  const [searchTerm, setSearchTerm] = useState("");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
+  const today = React.useMemo(() => {
+    if (!roster.data) return null;
+    const t: Record<TodayKey, number> = { office: 0, late: 0, remote: 0, leave: 0, out: 0 };
+    employees.forEach((p) => {
+      const k = todayKeyOf(p, todayRows);
+      if (k) t[k] += 1;
+    });
+    return t;
+  }, [employees, todayRows, roster.data]);
 
-  const {
-    data: employeesData,
-    isLoading: employeesLoading,
-    refetch: refetchEmployees,
-  } = useQuery({
-    queryKey: ["employees"],
-    queryFn: () => usersAPI.getEmployees(),
-    enabled: user?.role === "admin",
-    refetchInterval: false,
-    refetchIntervalInBackground: false,
-    refetchOnWindowFocus: false,
-    staleTime: 0, // Disabled caching to ensure fresh data
-  });
+  const filtered = React.useMemo(
+    () =>
+      people.filter(
+        (p) =>
+          matches(p, query) &&
+          (account === "all" || accountOf(p) === account) &&
+          (!department || deptOf(p) === department) &&
+          (tab === "admins" || !todayFilter || todayKeyOf(p, todayRows) === todayFilter),
+      ),
+    [people, query, account, department, todayFilter, tab, todayRows],
+  );
+  const groups = React.useMemo(() => byDepartment(filtered), [filtered]);
+  const open = people.find((p) => p._id === openId) ?? null;
 
-  const { data: adminsData, isLoading: adminsLoading } = useQuery({
-    queryKey: ["admins"],
-    queryFn: () => usersAPI.getAdmins(),
-    enabled: user?.role === "admin",
-    refetchInterval: false,
-    refetchIntervalInBackground: false,
-    refetchOnWindowFocus: false,
-    staleTime: 0, // Disabled caching to ensure fresh data
-  });
-
-  const isLoading =
-    activeTab === "employees" ? employeesLoading : adminsLoading;
-  const currentData = activeTab === "employees" ? employeesData : adminsData;
-
-  // Debug logging
-  console.log("activeTab:", activeTab);
-  console.log("employeesData:", employeesData);
-  console.log("adminsData:", adminsData);
-  console.log("currentData:", currentData);
-
-  // Try both with and without .data wrapper
-  const currentUsers =
-    activeTab === "employees"
-      ? (currentData as any)?.data?.employees || (currentData as any)?.employees
-      : (currentData as any)?.data?.admins || (currentData as any)?.admins;
-
-  const deactivateEmployeeMutation = useMutation({
-    mutationFn: usersAPI.deactivateEmployee,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["employees"] });
-      queryClient.invalidateQueries({ queryKey: ["admins"] });
-      // addNotification({
-      //   type: "warning",
-      //   title: "Employee Deactivated",
-      //   message: "Employee has been deactivated successfully.",
-      // });
-      console.log("Employee deactivated successfully");
-    },
-    onError: (error: any) => {
-      console.error("Failed to deactivate employee:", error);
-      // addNotification({
-      //   type: "error",
-      //   title: "Deactivation Failed",
-      //   message:
-      //     error?.response?.data?.message ||
-      //     "Failed to deactivate employee. Please try again.",
-      // });
-      console.error(
-        "Failed to deactivate employee:",
-        error?.response?.data?.message || error.message
-      );
-    },
-  });
-
-  const activateEmployeeMutation = useMutation({
-    mutationFn: usersAPI.activateEmployee,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["employees"] });
-      queryClient.invalidateQueries({ queryKey: ["admins"] });
-      // addNotification({
-      //   type: "success",
-      //   title: "Employee Activated",
-      //   message: "Employee has been activated successfully.",
-      // });
-      console.log("Employee activated successfully");
-    },
-    onError: (error: any) => {
-      console.error("Failed to activate employee:", error);
-      // addNotification({
-      //   type: "error",
-      //   title: "Activation Failed",
-      //   message:
-      //     error?.response?.data?.message ||
-      //     "Failed to activate employee. Please try again.",
-      // });
-      console.error(
-        "Failed to activate employee:",
-        error?.response?.data?.message || error.message
-      );
-    },
-  });
-
-  const deleteEmployeeMutation = useMutation({
-    mutationFn: usersAPI.deleteEmployee,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["employees"] });
-      queryClient.invalidateQueries({ queryKey: ["admins"] });
-      setDeleteConfirm({ show: false, employee: null });
-      setError(""); // Clear any previous errors
-      console.log("Employee deleted successfully");
-    },
-    onError: (error: any) => {
-      console.error("Failed to delete employee:", error);
-      const errorMessage =
-        apiErrorMessage(error, "Failed to delete employee. Please try again.");
-      setError(errorMessage);
-      console.error("Failed to delete employee:", errorMessage);
-    },
-  });
-
-  if (user?.role !== "admin") {
-    return (
-      <div className="text-center py-8">
-        <p className="text-gray-600 dark:text-gray-300">
-          Access denied. Admin privileges required.
-        </p>
-      </div>
+  const refresh = () => {
+    void employeesQ.refetch();
+    void adminsQ.refetch();
+    roster.refresh();
+  };
+  const invalidate = () => {
+    ["people", "employees", "admins"].forEach((k) =>
+      queryClient.invalidateQueries({ queryKey: [k] }),
     );
-  }
-
-  const handleToggleStatus = async (employeeId: string, isActive: boolean) => {
-    try {
-      if (isActive) {
-        await deactivateEmployeeMutation.mutateAsync(employeeId);
-      } else {
-        await activateEmployeeMutation.mutateAsync(employeeId);
-      }
-    } catch (error: any) {
-      console.error("Failed to toggle employee status:", error);
-    }
   };
 
-  const handleDeleteEmployee = async () => {
-    try {
-      await deleteEmployeeMutation.mutateAsync(deleteConfirm.employee._id);
-    } catch (error: any) {
-      console.error("Failed to delete employee:", error);
-    }
-  };
+  const toggle = useMutation({
+    mutationFn: (p: Person) =>
+      accountOf(p) === "active"
+        ? usersAPI.deactivateEmployee(p._id)
+        : usersAPI.activateEmployee(p._id),
+    onSuccess: (_r, p) => {
+      showSuccessToast(
+        accountOf(p) === "active"
+          ? `${p.name} can no longer sign in`
+          : `${p.name} can sign in again`,
+      );
+      invalidate();
+    },
+    onError: (e) => showErrorToast(apiErrorMessage(e, "Could not change their access")),
+  });
 
-  const showDeleteConfirm = (employee: any) => {
-    setDeleteConfirm({ show: true, employee });
-    setError(""); // Clear any previous errors when opening modal
-  };
+  const remove = useMutation({
+    mutationFn: (p: Person) => usersAPI.deleteEmployee(p._id),
+    onSuccess: (_r, p) => {
+      showSuccessToast(`${p.name} was deleted`);
+      setOpenId(null);
+      setDeleteError("");
+      invalidate();
+    },
+    onError: (e) => setDeleteError(apiErrorMessage(e, "Could not delete them. Please try again.")),
+  });
 
-  const handleGenerateReport = (employee: any) => {
+  const openReport = (p: Person) => {
     localStorage.setItem(
       "selectedEmployeeReport",
       JSON.stringify({
-        employee,
-        searchCriteria: { searchTerm, dateFrom, dateTo },
+        employee: p,
+        searchCriteria: { searchTerm: "", dateFrom: "", dateTo: "" },
         generatedAt: new Date().toISOString(),
-      })
+      }),
     );
     navigate("/reports");
   };
 
-  if (isLoading) {
-    return <LogoLoader label="Loading team..." />;
+  const menuFor = (p: Person): DropdownSection[] => {
+    const acc = accountOf(p);
+    const employee = p.role !== "admin";
+    return [
+      {
+        items: [
+          { label: "Open panel", icon: UserIcon, onClick: () => setOpenId(p._id) },
+          {
+            label: "Full profile",
+            icon: ArrowTopRightOnSquareIcon,
+            onClick: () => navigate(`/employees/${p._id}`),
+          },
+          { label: "Report", icon: DocumentChartBarIcon, onClick: () => openReport(p) },
+        ],
+      },
+      ...(employee
+        ? [
+            {
+              items: [
+                ...(acc !== "invited"
+                  ? [
+                      {
+                        label: acc === "active" ? "Deactivate" : "Activate",
+                        icon: acc === "active" ? NoSymbolIcon : PowerIcon,
+                        disabled: toggle.isPending,
+                        onClick: () => toggle.mutate(p),
+                      },
+                    ]
+                  : []),
+                {
+                  label: "Delete",
+                  icon: TrashIcon,
+                  danger: true,
+                  onClick: () => setOpenId(p._id),
+                },
+              ],
+            },
+          ]
+        : []),
+    ];
+  };
+
+  const clearFilters = () => {
+    setQuery("");
+    setAccount("all");
+    setDepartment(null);
+    setTodayFilter(null);
+  };
+  const activeFilters = [
+    account !== "all" && { key: "account", label: account[0].toUpperCase() + account.slice(1), clear: () => setAccount("all") },
+    department && { key: "dept", label: department, clear: () => setDepartment(null) },
+    tab === "employees" &&
+      todayFilter && {
+        key: "today",
+        label: `Today: ${TODAY_PARTS.find((p) => p.key === todayFilter)?.label}`,
+        clear: () => setTodayFilter(null),
+      },
+  ].filter(Boolean) as { key: string; label: string; clear: () => void }[];
+
+  if (!isAdmin) {
+    return (
+      <div className="py-16">
+        <EmptyNote
+          icon={ShieldCheckIcon}
+          title="Admins only"
+          text="The people directory is for administrators."
+        />
+      </div>
+    );
   }
 
-  const users = currentUsers || [];
-  const filteredUsers = users.filter((user: any) => {
-    const matchesName =
-      searchTerm === "" ||
-      user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.employeeId?.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesName;
-  });
+  const loading = tab === "employees" ? employeesQ.isLoading : adminsQ.isLoading;
+  const present = today ? today.office + today.late + today.remote : 0;
+  const refreshing = employeesQ.isFetching || adminsQ.isFetching || roster.refreshing;
 
   return (
-    <div className="space-y-6 stagger-children">
-      <SectionHeader
-        eyebrow="Workforce"
-        title="Manage Employees"
-        description="Invite people, manage their records and keep the roster current."
-        action={
-          <>
-            <button
-              onClick={() => refetchEmployees()}
-              className="sh-action"
-              disabled={employeesLoading}
-            >
-              <ArrowPathIcon className="h-5 w-5" />
-              Refresh
-            </button>
-            {activeTab === "employees" ? (
+    <div className="space-y-6">
+      {/* Header */}
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div className="min-w-0">
+          <p className="inline-flex items-center gap-2 text-[13px] font-medium text-gray-500 dark:text-gray-400">
+            <UsersIcon className="h-4 w-4 text-brand-600 dark:text-brand-300" />
+            Workforce
+          </p>
+          <h1 className="mt-2 font-display text-[30px] font-bold leading-[1.08] tracking-[-0.04em] text-gray-900 sm:text-[34px] xl:text-[38px] dark:text-white">
+            People
+          </h1>
+          <p className="mt-2 max-w-[60ch] text-[14.5px] leading-relaxed text-gray-500 dark:text-gray-400">
+            {employeesQ.isLoading
+              ? "Loading your team..."
+              : `${employees.length} ${employees.length === 1 ? "employee" : "employees"} and ${admins.length} ${admins.length === 1 ? "admin" : "admins"}.${
+                  today ? ` ${present} working today.` : ""
+                }${accounts.invited ? ` ${accounts.invited} still to accept their invite.` : ""}`}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={refresh}
+            aria-label="Refresh"
+            className="deck-focus grid h-10 w-10 place-items-center rounded-full bg-[var(--deck-card)] text-gray-600 shadow-[var(--deck-shadow)] transition-colors hover:text-brand-700 dark:text-gray-300"
+          >
+            <ArrowPathIcon className={`h-[18px] w-[18px] ${refreshing ? "animate-spin" : ""}`} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setInviteAdmin(true)}
+            className="deck-focus inline-flex h-10 items-center gap-2 rounded-full bg-[var(--deck-card)] px-4 text-[13px] font-semibold text-gray-800 shadow-[var(--deck-shadow)] transition-colors hover:text-brand-700 dark:text-gray-100"
+          >
+            <ShieldCheckIcon className="h-4 w-4" />
+            Invite admin
+          </button>
+          <button
+            type="button"
+            onClick={() => setInviteEmployee(true)}
+            className="deck-focus inline-flex h-10 items-center gap-1.5 rounded-full bg-brand-600 px-4 text-[13px] font-semibold text-white shadow-[0_14px_28px_-14px_rgb(var(--brand-600))] transition-all hover:-translate-y-0.5 hover:bg-brand-700"
+          >
+            <UserPlusIcon className="h-4 w-4" />
+            Invite employee
+          </button>
+        </div>
+      </header>
+
+      <TeamOverview
+        loading={employeesQ.isLoading}
+        total={employees.length}
+        accounts={accounts}
+        departments={departments}
+        today={today}
+        todayLoading={roster.loading}
+        todayAt={roster.fetchedAt}
+        account={account}
+        onAccount={(a) => {
+          setTab("employees");
+          setAccount(a);
+        }}
+        todayFilter={todayFilter}
+        onToday={(k) => {
+          setTab("employees");
+          setTodayFilter(k);
+        }}
+        department={department}
+        onDepartment={(d) => {
+          setTab("employees");
+          setDepartment(d);
+        }}
+      />
+
+      {/* Directory */}
+      <Card label="Directory" className="!h-auto">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <div className="flex rounded-full bg-[var(--deck-well)] p-1">
+            {(
+              [
+                { key: "employees", label: "Employees", n: employees.length },
+                { key: "admins", label: "Admins", n: admins.length },
+              ] as const
+            ).map((t) => {
+              const on = tab === t.key;
+              return (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setTab(t.key)}
+                  className="deck-focus relative flex-1 rounded-full px-4 py-2 text-[13px] font-semibold lg:flex-none"
+                >
+                  {on && (
+                    <motion.span
+                      layoutId="people-tab"
+                      className="absolute inset-0 rounded-full bg-[var(--deck-card)] shadow-sm"
+                      transition={{ type: "spring", stiffness: 480, damping: 36 }}
+                    />
+                  )}
+                  <span
+                    className={`relative ${on ? "text-gray-900 dark:text-white" : "text-gray-500 dark:text-gray-400"}`}
+                  >
+                    {t.label}
+                    <span className="ml-1.5 tabular-nums text-gray-400">{t.n}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <label className="relative flex h-11 w-full shrink-0 items-center rounded-full lg:w-auto lg:flex-1 bg-[var(--deck-well)] px-4 transition-shadow focus-within:ring-2 focus-within:ring-brand-500/50">
+            <MagnifyingGlassIcon className="h-[18px] w-[18px] shrink-0 text-gray-400" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={phone ? "Search people" : "Search by name, email, ID, department or position"}
+              aria-label="Search people"
+              className="ml-2.5 h-full min-w-0 flex-1 bg-transparent text-[13.5px] text-gray-900 outline-none placeholder:text-gray-400 dark:text-gray-100"
+            />
+            {query && (
               <button
-                onClick={() => setShowInviteModal(true)}
-                className="sh-action-primary"
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="Clear search"
+                className="grid h-7 w-7 place-items-center rounded-full text-gray-400 hover:bg-gray-500/10 hover:text-gray-700"
               >
-                <PlusIcon className="h-5 w-5" />
-                Invite Employee
-              </button>
-            ) : (
-              <button
-                onClick={() => setShowAdminInviteModal(true)}
-                className="sh-action-primary"
-              >
-                <PlusIcon className="h-5 w-5" />
-                Invite Admin
+                <XMarkIcon className="h-4 w-4" />
               </button>
             )}
-          </>
-        }
-      />
+          </label>
 
-      {/* Tabs Section */}
-      <div className="flex space-x-1 p-1 bg-gray-100 dark:bg-gray-800/80 rounded-full border border-gray-200/60 dark:border-gray-700/60">
-        <button
-          onClick={() => setActiveTab("employees")}
-          className={`flex-1 inline-flex items-center justify-center py-2 px-4 text-sm font-medium rounded-full transition-all ${
-            activeTab === "employees"
-              ? "bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-400 shadow-sm"
-              : "text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100"
-          }`}
-        >
-          <UserIcon className="w-4 h-4 mr-2" />
-          Employees (
-          {(employeesData as any)?.data?.pagination?.total ??
-            (employeesData as any)?.data?.employees?.length ??
-            (employeesData as any)?.employees?.length ??
-            0}
-          )
-        </button>
-        <button
-          onClick={() => setActiveTab("admins")}
-          className={`flex-1 inline-flex items-center justify-center py-2 px-4 text-sm font-medium rounded-full transition-all ${
-            activeTab === "admins"
-              ? "bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-400 shadow-sm"
-              : "text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100"
-          }`}
-        >
-          <ShieldCheckIcon className="w-4 h-4 mr-2" />
-          Admins (
-          {(adminsData as any)?.data?.admins?.length ||
-            (adminsData as any)?.admins?.length ||
-            0}
-          )
-        </button>
-      </div>
-
-      {/* Search & Report Section */}
-      <div className="card p-5">
-        <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
-          <MagnifyingGlassIcon className="h-5 w-5 inline mr-2" />
-          Search & Generate Reports
-        </h3>
-
-        {/* Four controls of different natures - a text field, two date
-            triggers and a button - sharing one baseline. Every cell is a
-            column that pushes its control to the bottom, and grid cells
-            stretch to the tallest, so the controls line up whatever happens
-            above them: a label that wraps at a narrow column width moves
-            nothing but itself, and the button needs no label of its own to
-            be dragged down level with the fields. */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
-          {/* Search Input */}
-          <div className="flex flex-col">
-            <label className={FIELD_LABEL} htmlFor="employee-search">
-              Search employee
-            </label>
-            <Input
-              id="employee-search"
-              icon={MagnifyingGlassIcon}
-              type="text"
-              placeholder="Name, email, or ID..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              onClear={() => setSearchTerm("")}
-              clearable
-              wrapperClassName="mt-auto"
-            />
-          </div>
-
-          {/* Start Date */}
-          <div className="flex flex-col">
-            <label className={FIELD_LABEL}>Report start</label>
-            <DatePicker
-              value={dateFrom}
-              onChange={setDateFrom}
-              className="mt-auto w-full"
-            />
-          </div>
-
-          {/* End Date */}
-          <div className="flex flex-col">
-            <label className={FIELD_LABEL}>Report end</label>
-            <DatePicker
-              value={dateTo}
-              onChange={setDateTo}
-              className="mt-auto w-full"
-            />
-          </div>
-
-          {/* Report button */}
-          <div className="flex flex-col">
-            <button
-              onClick={() => {
-                const emp = filteredUsers[0];
-                if (!emp) {
-                  alert("No matching employee found to generate a report.");
-                  return;
-                }
-                handleGenerateReport(emp);
-              }}
-              className="btn-primary mt-auto w-full"
-            >
-              <DocumentChartBarIcon className="h-4 w-4 flex-shrink-0" />
-              Generate Report
-            </button>
-          </div>
-        </div>
-
-        {(searchTerm || dateFrom || dateTo) && (
-          <div className="mt-4 p-3 rounded-lg bg-gray-50 dark:bg-gray-900">
-            <p className="text-sm text-gray-600 dark:text-gray-300">
-              Found {filteredUsers.length}{" "}
-              {activeTab === "employees" ? "employee" : "admin"}
-              {filteredUsers.length !== 1 ? "s" : ""}
-              {searchTerm && <span> matching "{searchTerm}"</span>}
-              {(dateFrom || dateTo) && (
-                <span className="block mt-1">
-                  <CalendarDaysIcon className="mr-1 inline h-4 w-4 align-text-bottom" />
-                Report will include data{" "}
-                  {dateFrom &&
-                    `from ${new Date(dateFrom).toLocaleDateString()}`}{" "}
-                  {dateTo && `to ${new Date(dateTo).toLocaleDateString()}`}
-                </span>
-              )}
-            </p>
-          </div>
-        )}
-      </div>
-
-      {/* Modals */}
-      <EmployeeInviteModal
-        isOpen={showInviteModal}
-        onClose={() => setShowInviteModal(false)}
-      />
-      <AdminInviteModal
-        isOpen={showAdminInviteModal}
-        onClose={() => setShowAdminInviteModal(false)}
-      />
-
-      {/* Delete Confirmation Modal */}
-      {deleteConfirm.show && (
-        <div className="fixed inset-0 bg-[var(--overlay-scrim)] flex items-center justify-center z-50">
-          <div className="card-elevated rounded-lg p-6 w-full max-w-md mx-4">
-            <div className="flex items-center mb-4">
-              <ExclamationTriangleIcon className="h-8 w-8 text-red-500 mr-3" />
-              <h2 className="text-lg font-medium text-gray-900 dark:text-gray-100">
-                Delete Employee
-              </h2>
-            </div>
-            <div className="mb-4">
-              <p className="text-sm mb-3 text-gray-600 dark:text-gray-300">
-                Are you sure you want to delete{" "}
-                <strong>
-                  {deleteConfirm.employee?.name || "this employee"}
-                </strong>
-                ?
-              </p>
-              <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded-md p-3">
-                <div className="text-xs text-red-800 dark:text-red-200">
-                  <strong className="inline-flex items-center gap-1">
-                  <ExclamationTriangleIcon className="h-4 w-4" />
-                  Warning:
-                </strong>
-                  <ul className="mt-1 list-disc list-inside space-y-1">
-                    <li>This action cannot be undone</li>
-                    <li>Employee's account and all data will be removed</li>
-                    <li>All associated leave requests will also be deleted</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-
-            {/* Error Message */}
-            {error && (
-              <div className="mb-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 px-4 py-3 rounded-md">
-                <div className="flex items-center">
-                  <ExclamationTriangleIcon className="w-5 h-5 mr-2" />
-                  <span className="text-sm font-medium">Error:</span>
-                </div>
-                <p className="text-sm mt-1">{error}</p>
-              </div>
-            )}
-
-            <div className="flex justify-end space-x-3">
-              <Button variant="secondary"
-                onClick={() => {
-                  setDeleteConfirm({ show: false, employee: null });
-                  setError(""); // Clear error when closing modal
-                }}
-                disabled={deleteEmployeeMutation.isPending}>
-                Cancel
-              </Button>
-              <Button variant="danger"
-                onClick={handleDeleteEmployee}
-                disabled={deleteEmployeeMutation.isPending}>
-                {deleteEmployeeMutation.isPending ? (
-                  <>
-                    <LoadingSpinner size="sm" />
-                    <span className="ml-2">Deleting...</span>
-                  </>
-                ) : (
-                  <>
-                    <TrashIcon className="h-4 w-4 mr-2" />
-                    Delete Employee
-                  </>
-                )}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Mobile: index rows plus a detail sheet, matching Leave Requests. */}
-      <MobileEmployeeList
-        employees={filteredUsers}
-        onRefresh={() => refetchEmployees()}
-        isRefreshing={employeesLoading}
-        onViewProfile={(id) => navigate(`/employees/${id}`)}
-      />
-
-      {/* Employees Section (desktop) */}
-      <div className="mt-8 hidden surface-card backdrop-blur-sm overflow-hidden lg:block">
-        {filteredUsers.length > 0 ? (
-          <>
-            {/* Desktop Table */}
-            <div className="hidden lg:block">
-              <div
-                className={`overflow-x-auto ${
-                  filteredUsers.length > 10
-                    ? "max-h-[600px] overflow-y-auto"
-                    : ""
+          <div className="hidden rounded-full bg-[var(--deck-well)] p-1 md:flex">
+            {(
+              [
+                { key: "cards", icon: Squares2X2Icon, label: "Cards" },
+                { key: "list", icon: ListBulletIcon, label: "List" },
+              ] as const
+            ).map((v) => (
+              <button
+                key={v.key}
+                type="button"
+                aria-label={`${v.label} view`}
+                aria-pressed={view === v.key}
+                onClick={() => setView(v.key)}
+                className={`deck-focus grid h-9 w-10 place-items-center rounded-full transition-colors ${
+                  view === v.key
+                    ? "bg-[var(--deck-card)] text-gray-900 shadow-sm dark:text-white"
+                    : "text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
                 }`}
               >
-                <table className="min-w-full divide-y divide-gray-100 dark:divide-gray-700/60">
-                  <thead className="bg-gray-50/80 dark:bg-gray-800/60 sticky top-0 z-10">
-                    <tr>
-                      <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                        Employee
-                      </th>
-                      <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                        Department
-                      </th>
-                      <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                        Position
-                      </th>
-                      <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                        Join Date
-                      </th>
-                      <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                        Status
-                      </th>
-                      <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                        Actions
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100 dark:divide-gray-700/50">
-                    {filteredUsers.map((employee: any, i: number) => (
-                      <motion.tr
-                        key={employee._id}
-                        {...listRow(i)}
-                        className="group transition-colors duration-200 hover:bg-gray-50/80 dark:hover:bg-gray-700/30"
-                      >
-                        <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="flex items-center gap-3">
-                              <Avatar
-                                src={employee.profilePicture}
-                                name={employee.name}
-                                size="md"
-                                className="flex-shrink-0"
-                                showErrorHint={true}
-                              />
-                              <div className="flex flex-col">
-                                <button
-                                  onClick={() =>
-                                    navigate(`/employees/${employee._id}`)
-                                  }
-                                  className="text-left text-sm font-medium text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer underline-offset-2 hover:underline"
-                                >
-                                  {employee.name}
-                                </button>
-                                <span className="text-xs text-gray-500 dark:text-gray-400">
-                                  {employee.employeeId}
-                                </span>
-                              </div>
-                            </div>
-                          </td>
-
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                            {employee.department}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                            {employee.position}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                            {employee.joinDate
-                              ? new Date(employee.joinDate).toLocaleDateString()
-                              : "N/A"}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <span
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full ring-1 ring-inset ${
-                                employee.status === "active"
-                                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400 ring-emerald-200/60 dark:ring-emerald-500/20"
-                                  : employee.status === "pending"
-                                  ? "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400 ring-amber-200/60 dark:ring-amber-500/20"
-                                  : "bg-gray-100 text-gray-600 dark:bg-gray-500/10 dark:text-gray-400 ring-gray-200/60 dark:ring-gray-500/20"
-                              }`}
-                            >
-                              <span
-                                className={`w-1.5 h-1.5 rounded-full ${
-                                  employee.status === "active"
-                                    ? "bg-emerald-500"
-                                    : employee.status === "pending"
-                                    ? "bg-amber-500"
-                                    : "bg-gray-400"
-                                }`}
-                              />
-                              {employee.status === "active"
-                                ? "Active"
-                                : employee.status === "pending"
-                                ? "Pending"
-                                : "Inactive"}
-                            </span>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="flex items-center gap-2">
-                              {activeTab === "employees" && (
-                                <button
-                                  onClick={() =>
-                                    handleToggleStatus(
-                                      employee._id,
-                                      employee.isActive
-                                    )
-                                  }
-                                  disabled={
-                                    deactivateEmployeeMutation.isPending ||
-                                    activateEmployeeMutation.isPending
-                                  }
-                                  className={`inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-full ring-1 ring-inset transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-                                    employee.isActive
-                                      ? "text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 ring-red-200/70 dark:ring-red-500/30 hover:bg-red-100 dark:hover:bg-red-500/20"
-                                      : "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 ring-emerald-200/70 dark:ring-emerald-500/30 hover:bg-emerald-100 dark:hover:bg-emerald-500/20"
-                                  }`}
-                                >
-                                  {employee.isActive
-                                    ? "Deactivate"
-                                    : "Activate"}
-                                </button>
-                              )}
-
-                              <button
-                                onClick={() => handleGenerateReport(employee)}
-                                className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium transition-colors text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-500/10 ring-1 ring-inset ring-blue-200/70 dark:ring-blue-500/30 hover:bg-blue-100 dark:hover:bg-blue-500/20"
-                              >
-                                <DocumentChartBarIcon className="h-4 w-4 mr-1" />
-                                Report
-                              </button>
-
-                              {activeTab === "employees" && (
-                                <button
-                                  onClick={() => showDeleteConfirm(employee)}
-                                  className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium transition-colors text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-700/40 ring-1 ring-inset ring-gray-200/70 dark:ring-gray-600/40 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 hover:ring-red-200/70 dark:hover:ring-red-500/30"
-                                >
-                                  <TrashIcon className="h-4 w-4 mr-1" />
-                                  Delete
-                                </button>
-                              )}
-                            </div>
-                          </td>
-                        </motion.tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-          </>
-        ) : (
-          <div className="flex flex-col items-center justify-center py-16 px-8 text-center">
-            <div className="w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center text-blue-600 dark:text-blue-400">
-              <UserIcon className="w-8 h-8 text-gray-400 dark:text-gray-500" />
-            </div>
-            <p className="text-base font-semibold text-gray-900 dark:text-gray-100">
-              No {activeTab === "employees" ? "employees" : "admins"} found
-            </p>
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400 max-w-sm">
-              {searchTerm
-                ? `No results matching "${searchTerm}".`
-                : `Invite your first ${
-                    activeTab === "employees" ? "employee" : "admin"
-                  } to get started.`}
-            </p>
+                <v.icon className="h-[18px] w-[18px]" />
+              </button>
+            ))}
           </div>
-        )}
-      </div>
+        </div>
+
+        <AnimatePresence initial={false}>
+          {activeFilters.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className="overflow-hidden"
+            >
+              <div className="flex flex-wrap items-center gap-2 pt-4">
+                <span className="text-[12.5px] text-gray-500 dark:text-gray-400">
+                  Showing {filtered.length} of {people.length}
+                </span>
+                {activeFilters.map((f) => (
+                  <button
+                    key={f.key}
+                    type="button"
+                    onClick={f.clear}
+                    className="deck-focus inline-flex h-7 items-center gap-1 rounded-full bg-brand-50 pl-3 pr-2 text-[12px] font-semibold text-brand-700 transition-colors hover:bg-brand-100 dark:bg-brand-400/15 dark:text-brand-200"
+                  >
+                    {f.label}
+                    <XMarkIcon className="h-3.5 w-3.5" />
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="text-[12.5px] font-semibold text-gray-500 underline-offset-2 hover:text-gray-900 hover:underline dark:hover:text-white"
+                >
+                  Clear all
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="mt-6">
+          {loading ? (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: 6 }, (_, i) => (
+                <Shimmer key={i} className="h-[168px] !rounded-[24px]" />
+              ))}
+            </div>
+          ) : groups.length === 0 ? (
+            <EmptyNote
+              icon={UsersIcon}
+              title={people.length ? "Nobody matches" : tab === "employees" ? "No employees yet" : "No admins yet"}
+              text={
+                people.length
+                  ? "Try another search, or clear the filters."
+                  : `Invite your first ${tab === "employees" ? "employee" : "admin"} to get started.`
+              }
+            />
+          ) : (
+            <div className="space-y-8">
+              {groups.map((g, gi) => (
+                <motion.section
+                  key={g.name}
+                  initial={reduce ? false : { opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.3, delay: Math.min(gi, 6) * 0.04, ease: DECK_EASE }}
+                >
+                  <div className="mb-3 flex items-center gap-3 px-1">
+                    <h3 className="text-[12px] font-bold uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400">
+                      {g.name}
+                    </h3>
+                    <span className="rounded-full bg-[var(--deck-well)] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-gray-500">
+                      {g.people.length}
+                    </span>
+                    <span className="h-px flex-1 bg-[var(--deck-line)]" />
+                  </div>
+                  {view === "list" ? (
+                    <div className="hidden space-y-2 md:block">
+                      {g.people.map((p, i) => (
+                        <PersonRow
+                          key={p._id}
+                          person={p}
+                          today={todayRows}
+                          selected={openId === p._id}
+                          index={i}
+                          menu={menuFor(p)}
+                          onOpen={() => setOpenId(p._id)}
+                        />
+                      ))}
+                    </div>
+                  ) : null}
+                  <div className="space-y-2 sm:hidden">
+                    {g.people.map((p, i) => (
+                      <PersonPhoneRow
+                        key={p._id}
+                        person={p}
+                        today={todayRows}
+                        selected={openId === p._id}
+                        index={i}
+                        menu={menuFor(p)}
+                        onOpen={() => setOpenId(p._id)}
+                      />
+                    ))}
+                  </div>
+                  <div
+                    className={`hidden grid-cols-2 gap-4 sm:grid xl:grid-cols-3 2xl:grid-cols-4 ${
+                      view === "list" ? "md:!hidden" : ""
+                    }`}
+                  >
+                    {g.people.map((p, i) => (
+                      <PersonCard
+                        key={p._id}
+                        person={p}
+                        today={todayRows}
+                        selected={openId === p._id}
+                        index={i}
+                        menu={menuFor(p)}
+                        onOpen={() => setOpenId(p._id)}
+                      />
+                    ))}
+                  </div>
+                </motion.section>
+              ))}
+            </div>
+          )}
+        </div>
+      </Card>
+
+      <PersonPanel
+        person={open}
+        today={todayRows}
+        busy={toggle.isPending}
+        deleting={remove.isPending}
+        deleteError={deleteError}
+        onClose={() => {
+          setOpenId(null);
+          setDeleteError("");
+        }}
+        onProfile={(p) => navigate(`/employees/${p._id}`)}
+        onReport={openReport}
+        onToggle={(p) => toggle.mutate(p)}
+        onDelete={(p) => remove.mutate(p)}
+        onDeleteReset={() => setDeleteError("")}
+      />
+
+      <EmployeeInviteModal
+        isOpen={inviteEmployee}
+        onClose={() => {
+          setInviteEmployee(false);
+          invalidate();
+        }}
+      />
+      <AdminInviteModal
+        isOpen={inviteAdmin}
+        onClose={() => {
+          setInviteAdmin(false);
+          invalidate();
+        }}
+      />
     </div>
   );
 };
