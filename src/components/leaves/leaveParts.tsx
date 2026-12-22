@@ -25,7 +25,12 @@ export interface LeaveAttachment {
 export interface LeaveRow {
   _id: string;
   employee:
-    | { _id?: string; name?: string; employeeId?: string; profilePicture?: string | null }
+    | {
+        _id?: string;
+        name?: string;
+        employeeId?: string;
+        profilePicture?: string | null;
+      }
     | string;
   leaveType: string;
   startDate: string;
@@ -39,23 +44,65 @@ export interface LeaveRow {
   appliedDate?: string;
   createdAt?: string;
   attachments?: LeaveAttachment[];
+  /** Raised by the 2 PM rule rather than applied for. */
+  isAutoMarked?: boolean;
+  /** The employee's account of an automatically recorded day. */
+  explanation?: {
+    outcome?: "sick" | "casual" | "emergency" | "worked";
+    note?: string;
+    status?: "pending" | "approved" | "rejected";
+    submittedAt?: string;
+    reviewedAt?: string;
+    reviewComment?: string;
+  };
 }
 
 const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
 ];
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 /** Per-leave-type accent for the rail ticks and the type tag. */
 const TYPE_TONE: Record<string, { tick: string; tag: string }> = {
-  annual: { tick: "bg-blue-500", tag: "bg-blue-500/10 text-blue-600 dark:text-blue-400" },
-  sick: { tick: "bg-rose-500", tag: "bg-rose-500/10 text-rose-600 dark:text-rose-400" },
-  casual: { tick: "bg-emerald-500", tag: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
-  emergency: { tick: "bg-amber-500", tag: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
-  maternity: { tick: "bg-violet-500", tag: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },
-  paternity: { tick: "bg-violet-500", tag: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },
-  unpaid: { tick: "bg-gray-400", tag: "bg-gray-500/10 text-gray-600 dark:text-gray-300" },
+  annual: {
+    tick: "bg-blue-500",
+    tag: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+  },
+  sick: {
+    tick: "bg-rose-500",
+    tag: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
+  },
+  casual: {
+    tick: "bg-emerald-500",
+    tag: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+  },
+  emergency: {
+    tick: "bg-amber-500",
+    tag: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  },
+  maternity: {
+    tick: "bg-violet-500",
+    tag: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
+  },
+  paternity: {
+    tick: "bg-violet-500",
+    tag: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
+  },
+  unpaid: {
+    tick: "bg-gray-400",
+    tag: "bg-gray-500/10 text-gray-600 dark:text-gray-300",
+  },
 };
 
 export const toneFor = (type: string) =>
@@ -97,9 +144,18 @@ export const InitialsTile: React.FC<{ name?: string }> = ({ name }) => {
 };
 
 const STATUS_STYLE: Record<string, { pill: string; Icon: typeof ClockIcon }> = {
-  pending: { pill: "bg-amber-500/12 text-amber-600 dark:text-amber-400", Icon: ClockIcon },
-  approved: { pill: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400", Icon: CheckCircleIcon },
-  rejected: { pill: "bg-rose-500/12 text-rose-600 dark:text-rose-400", Icon: XCircleIcon },
+  pending: {
+    pill: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
+    Icon: ClockIcon,
+  },
+  approved: {
+    pill: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
+    Icon: CheckCircleIcon,
+  },
+  rejected: {
+    pill: "bg-rose-500/12 text-rose-600 dark:text-rose-400",
+    Icon: XCircleIcon,
+  },
 };
 
 export const StatusPill: React.FC<{ status: string }> = ({ status }) => {
@@ -149,7 +205,8 @@ export const MonthRail: React.FC<{ leave: LeaveRow }> = ({ leave }) => {
   // Derived from the dates, never from `totalDays`, so the number beside the
   // rail can never contradict the run of ticks below it. The stored total may
   // legitimately exclude weekends, which next to a calendar span looks wrong.
-  const spanDays = Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+  const spanDays =
+    Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
 
   return (
     <div className="mt-4">
@@ -170,12 +227,15 @@ export const MonthRail: React.FC<{ leave: LeaveRow }> = ({ leave }) => {
           const day = new Date(year, month, i + 1);
           const inRange = day >= start && day <= end;
           const isToday =
-            `${day.getFullYear()}-${day.getMonth()}-${day.getDate()}` === todayKey;
+            `${day.getFullYear()}-${day.getMonth()}-${day.getDate()}` ===
+            todayKey;
           return (
             <span
               key={i}
               className={`relative flex-1 rounded-[2px] ${
-                inRange ? `h-4 ${tone.tick}` : "h-2 bg-gray-200 dark:bg-white/10"
+                inRange
+                  ? `h-4 ${tone.tick}`
+                  : "h-2 bg-gray-200 dark:bg-white/10"
               }`}
             >
               {isToday && (

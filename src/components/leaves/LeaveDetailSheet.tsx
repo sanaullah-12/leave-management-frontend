@@ -1,4 +1,5 @@
 import React from "react";
+import AutoLeaveExplain from "./AutoLeaveExplain";
 import { useQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "framer-motion";
 import { CheckIcon, DocumentTextIcon } from "@heroicons/react/24/outline";
@@ -390,6 +391,8 @@ const LeaveDetailSheet: React.FC<Props> = ({
               />
             </motion.div>
           )}
+
+        <AutoLeaveExplain leave={leave} isAdmin={isAdmin} />
 
         {pending && !isAdmin && (
           <motion.p
