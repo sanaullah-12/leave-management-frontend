@@ -1,5 +1,5 @@
 /**
- * Nexora Assistant - navigation logic.
+ * Stafhive Assistant - navigation logic.
  *
  * The assistant's most useful move is "take me there", so every answer can
  * carry route actions. This module is the guard rail around that: it knows

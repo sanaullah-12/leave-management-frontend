@@ -1,0 +1,62 @@
+/* ==========================================================================
+   WORK FROM HOME
+
+   The page is built on the dashboard deck. Two marks of its own: the hatch
+   that fills a pause on a day track, and the soft glow behind a timer that is
+   running. Neither uses a border, and the glow stops under reduced motion.
+   ========================================================================== */
+
+.wfh-hatch {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgb(var(--warning-500) / 0.55) 0 3px,
+    rgb(var(--warning-500) / 0.12) 3px 6px
+  );
+}
+
+/* A live dot: a filled circle whose halo breathes while the timer runs. */
+.wfh-live {
+  position: relative;
+}
+
+.wfh-live::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0;
+  animation: wfh-breathe 2.2s ease-in-out infinite;
+}
+
+@keyframes wfh-breathe {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.35;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+/* The wash of colour behind the console, in the colour of the day's state. */
+.wfh-glow {
+  background:
+    radial-gradient(
+      60% 80% at 100% 0%,
+      color-mix(in srgb, var(--wfh-ink) 14%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      50% 70% at 0% 100%,
+      color-mix(in srgb, var(--wfh-ink) 7%, transparent),
+      transparent 70%
+    );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wfh-live::after {
+    animation: none;
+  }
+}

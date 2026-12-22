@@ -22,11 +22,11 @@ const general: KnowledgeModule = {
     {
       id: "general.what-is-nexora",
       module: "general",
-      question: "What is Nexora?",
+      question: "What is Stafhive?",
       aliases: ["what does this app do", "what is this system"],
       keywords: ["nexora", "hrms", "about", "overview", "system"],
       answer:
-        "Nexora is your company's HRMS. It is one place for leave, attendance, lateness, time changes, work from home, people, payroll, documents and employee feedback.",
+        "Stafhive is your company's HRMS. It is one place for leave, attendance, lateness, time changes, work from home, people, payroll, documents and employee feedback.",
       steps: [
         "Use the icon rail on the left to move between areas: Home, Leave, Team, Attendance, WFH, Payroll, Documents and Voice. Which areas you see depends on your role.",
         "Each rail icon opens a panel listing the pages inside that area.",
@@ -115,11 +115,11 @@ const general: KnowledgeModule = {
     {
       id: "general.install",
       module: "general",
-      question: "Can I install Nexora as an app?",
+      question: "Can I install Stafhive as an app?",
       aliases: ["download the app", "install on my phone", "get app", "desktop app"],
       keywords: ["install", "app", "download", "phone", "mobile", "desktop", "pwa"],
       answer:
-        "Yes. Nexora can be installed on your computer or phone and opens in its own window like a normal app.",
+        "Yes. Stafhive can be installed on your computer or phone and opens in its own window like a normal app.",
       steps: [
         "Press \"Get app\" in the header.",
         "Choose \"Install now\" and confirm in your browser's prompt.",

@@ -236,7 +236,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             onChange={handleChange}
             aria-invalid={error ? true : undefined}
             aria-describedby={error || hint ? `${fieldId}-msg` : undefined}
-            className={`peer h-full w-full border-none bg-transparent text-gray-900 outline-none placeholder:text-gray-400 disabled:cursor-not-allowed disabled:opacity-60 dark:text-gray-100 dark:placeholder:text-gray-500 ${size.text} ${size.pad} ${Icon ? LEAD_PAD[inputSize] : ""} ${hasTrailing ? TRAIL_PAD[inputSize] : ""} ${inputClassName}`}
+            className={`peer h-full w-full rounded-full border-none bg-transparent text-gray-900 outline-none placeholder:text-gray-400 disabled:cursor-not-allowed disabled:opacity-60 dark:text-gray-100 dark:placeholder:text-gray-500 ${size.text} ${size.pad} ${Icon ? LEAD_PAD[inputSize] : ""} ${hasTrailing ? TRAIL_PAD[inputSize] : ""} ${inputClassName}`}
           />
 
           {/* The shell. Filled at rest, transparent behind an accent hairline

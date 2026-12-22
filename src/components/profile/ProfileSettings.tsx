@@ -29,6 +29,7 @@ import {
   phoneValidationRules,
 } from "../../utils/phone";
 import Toggle from "../ui/Toggle";
+import { apiErrorMessage } from "../../utils/apiError";
 
 interface ProfileForm {
   name: string;
@@ -146,7 +147,7 @@ const ProfileSettings: React.FC = () => {
         const res = await api.post("/users/profile-picture", fd);
         return res.data;
       } catch (e: any) {
-        throw new Error(e?.response?.data?.message || "Upload failed");
+        throw new Error(apiErrorMessage(e, "Upload failed"));
       }
     },
     onSuccess: (res) => {
@@ -169,7 +170,7 @@ const ProfileSettings: React.FC = () => {
       showSuccessToast("Profile updated");
     },
     onError: (e: any) =>
-      showErrorToast(e.response?.data?.message || "Failed to update profile"),
+      showErrorToast(apiErrorMessage(e, "Failed to update profile")),
   });
 
   const passwordMutation = useMutation({
@@ -179,7 +180,7 @@ const ProfileSettings: React.FC = () => {
       passwordForm.reset();
     },
     onError: (e: any) =>
-      showErrorToast(e.response?.data?.message || "Failed to change password"),
+      showErrorToast(apiErrorMessage(e, "Failed to change password")),
   });
 
   const onSaveProfile = (data: ProfileForm) => {

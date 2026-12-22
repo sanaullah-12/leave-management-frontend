@@ -59,6 +59,10 @@ const identityColor = (seed: string) => {
   return IDENTITY[hash % IDENTITY.length];
 };
 
+/** "Present" and "On time" are the same state under two names. */
+const sameStatus = (a: string, b: string) =>
+  a === b || (["Present", "On time"].includes(a) && ["Present", "On time"].includes(b));
+
 const initialsOf = (name?: string) =>
   (name || "?")
     .split(" ")
@@ -91,11 +95,8 @@ const arrivalNote = (status: string) => {
 /* One row                                                             */
 /* ------------------------------------------------------------------ */
 
-/**
- * A row's edge is its shadow, not a rule: the same glass drop the dashboard's
- * KPI tiles use, so a roster card and a leave card read as one material.
- */
-const ROW_SURFACE = "shadow-[shadow:var(--glass-sheen),var(--glass-drop)]";
+/** Rows are separated by hairlines, not boxed. */
+const ROW_SURFACE = "";
 
 const COLS =
   "grid grid-cols-[minmax(0,1fr)_9.5rem_8.5rem_11rem_2.25rem] items-center gap-3";
@@ -107,15 +108,8 @@ const RosterRow: React.FC<{ row: RosterDayRow }> = ({ row }) => {
 
   return (
     <div
-      className={`relative overflow-hidden rounded-xl ${ROW_SURFACE} transition-[background-color,box-shadow] hover:bg-[var(--surface-hover)] hover:shadow-[shadow:var(--glass-sheen),var(--glass-drop-lifted)]`}
-      style={{ background: "var(--surface-raised)" }}
+      className="relative border-b border-[var(--border-subtle)] transition-colors last:border-b-0 hover:bg-[var(--surface-hover)]"
     >
-      {/* The verdict, before anything on the row is read. */}
-      <span
-        aria-hidden
-        className="absolute inset-y-2 left-0 w-[3px] rounded-r"
-        style={{ background: tone.ink }}
-      />
 
       <div className={`${COLS} py-2.5 pl-4 pr-2`}>
         {/* ---- Who ---- */}
@@ -130,7 +124,7 @@ const RosterRow: React.FC<{ row: RosterDayRow }> = ({ row }) => {
             {/* The rail again, where a scanning eye lands first. */}
             <span
               aria-hidden
-              className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[color:var(--surface-raised)]"
+              className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[color:var(--surface-base)]"
               style={{ background: tone.ink }}
             />
           </span>
@@ -267,7 +261,7 @@ const TodayRoster: React.FC<Props> = ({
   const matched = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return ordered.filter((row) => {
-      if (statusFilter && row.status !== statusFilter) return false;
+      if (statusFilter && !sameStatus(row.status, statusFilter)) return false;
       if (!needle) return true;
       return (
         row.name.toLowerCase().includes(needle) ||
@@ -284,7 +278,7 @@ const TodayRoster: React.FC<Props> = ({
   const hidden = matched.length - shown.length;
 
   return (
-    <div className="px-4 pb-4 sm:px-5">
+    <div className="border-t border-[var(--border-default)]">
       {/* ---- How many, and a way to find one ---- */}
       <div className="flex flex-wrap items-center justify-between gap-3 py-4">
         <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
@@ -312,7 +306,7 @@ const TodayRoster: React.FC<Props> = ({
           different width here than in the rows under it and every label sits
           a few pixels off the column it names. */}
       <div
-        className={`${COLS} pb-2 pl-4 pr-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400`}
+        className={`${COLS} border-b border-[var(--border-default)] pb-2 pl-4 pr-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400`}
         aria-hidden
       >
         <span>Employee</span>
@@ -323,23 +317,23 @@ const TodayRoster: React.FC<Props> = ({
       </div>
 
       {loading ? (
-        <div className="space-y-2">
+        <div>
           {Array.from({ length: 4 }).map((_, i) => (
             <div
               key={i}
-              className={`h-[66px] animate-pulse rounded-xl ${ROW_SURFACE}`}
+              className={`my-1 h-[56px] animate-pulse rounded-lg ${ROW_SURFACE}`}
               style={{ background: "var(--surface-hover)" }}
             />
           ))}
         </div>
       ) : !shown.length ? (
-        <p className="rounded-xl border border-dashed border-[var(--border-default)] px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+        <p className="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
           {narrowed
             ? "Nobody on the roster matches that."
             : emptyMessage || "No attendance recorded for this day."}
         </p>
       ) : (
-        <div className="space-y-2">
+        <div>
           {shown.map((row, i) => (
             <motion.div key={`${row.employeeId}-${row.date}`} {...listRow(i)}>
               <RosterRow row={row} />

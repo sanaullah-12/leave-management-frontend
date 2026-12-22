@@ -174,14 +174,14 @@ const WfhLiveMonitor: React.FC<Props> = ({ date }) => {
       // than on the day somebody needed the alert.
       void showDesktopNotice({
         tag: "wfh-desktop-alerts-on",
-        title: "Nexora alerts are on",
+        title: "Stafhive alerts are on",
         body: "You will be told here when a work from home timer starts, pauses, resumes or finishes.",
         force: true,
         pushWillDeliver: false,
       });
     } else if (state === "denied") {
       showErrorToast(
-        "Your browser is blocking notifications for Nexora. Allow them in your browser's site settings to turn this on."
+        "Your browser is blocking notifications for Stafhive. Allow them in your browser's site settings to turn this on."
       );
     }
   };

@@ -18,7 +18,7 @@ export const FinalCTA: React.FC = () => {
             className="absolute inset-0 -z-10"
             style={{
               background:
-                "radial-gradient(900px circle at 20% 0%, #2b3ce0 0%, transparent 55%), radial-gradient(900px circle at 85% 100%, #0e8f68 0%, transparent 55%), linear-gradient(150deg, #0b1020 0%, #0e1430 55%, #071316 100%)",
+                "radial-gradient(900px circle at 20% 0%, #1d4ed8 0%, transparent 55%), linear-gradient(150deg, #0f1e5a 0%, #0c1849 55%, #0a1440 100%)",
             }}
           />
           <GridBackdrop fade={false} className="opacity-40" />
@@ -35,7 +35,7 @@ export const FinalCTA: React.FC = () => {
           <Reveal>
             <div className="mx-auto mb-6 flex w-fit items-center gap-2.5 rounded-full border border-white/15 bg-white/10 px-4 py-2 backdrop-blur">
               <AppLogo size={24} />
-              <span className="text-secondary font-semibold text-white">Nexora</span>
+              <span className="text-secondary font-semibold text-white">Stafhive</span>
             </div>
           </Reveal>
           <Reveal delay={0.06}>
@@ -104,7 +104,7 @@ export const LandingFooter: React.FC = () => (
         <div>
           <div className="flex items-center gap-2.5">
             <AppLogo size={30} />
-            <span className="text-card-title font-bold text-gray-900 dark:text-white">Nexora</span>
+            <span className="text-card-title font-bold text-gray-900 dark:text-white">Stafhive</span>
           </div>
           <p className="mt-4 max-w-xs text-secondary text-gray-500 dark:text-gray-400">
             The modern HRMS platform built for high-performance teams.
@@ -139,7 +139,7 @@ export const LandingFooter: React.FC = () => (
         ))}
       </div>
       <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-gray-100 pt-6 text-secondary text-gray-400 dark:border-white/[0.06] sm:flex-row">
-        <span>© 2026 Nexora. All rights reserved.</span>
+        <span>© 2026 Stafhive. All rights reserved.</span>
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full bg-emerald-500" />
           All systems operational

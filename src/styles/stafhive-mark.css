@@ -1,0 +1,59 @@
+/* Colours for tone="auto": royal blue and ink in light mode, white and sky
+   in dark mode. */
+:root {
+  --mark-left: #1d4ed8;
+  --mark-staf: #0f172a;
+  --mark-hive: #1d4ed8;
+}
+html.dark {
+  --mark-left: #ffffff;
+  --mark-staf: #ffffff;
+  --mark-hive: #38bdf8;
+}
+
+/* Stafhive mark, loading state. Transforms only, so it runs on the
+   compositor. The two heads bob in turn and the gold cell breathes. */
+.shm-live .shm-head,
+.shm-live .shm-cell {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.shm-live .shm-head {
+  animation: shm-bob 1.4s ease-in-out infinite;
+}
+
+.shm-live .shm-head-r {
+  animation-delay: 0.7s;
+}
+
+.shm-live .shm-cell {
+  animation: shm-breathe 1.4s ease-in-out infinite;
+}
+
+@keyframes shm-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-14px);
+  }
+}
+
+@keyframes shm-breathe {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(0.86) rotate(30deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shm-live .shm-head,
+  .shm-live .shm-cell {
+    animation: none;
+  }
+}

@@ -59,7 +59,7 @@ function useAccentSubscription(read: () => void) {
  *
  * @param step Which rung of the accent scale, e.g. 600.
  */
-export function useThemeAccent(step: number = 600, fallback = "#ed5f0c") {
+export function useThemeAccent(step: number = 600, fallback = "#1d4ed8") {
   const [hex, setHex] = useState(fallback);
 
   useAccentSubscription(

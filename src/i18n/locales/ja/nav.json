@@ -1,7 +1,7 @@
 {
   "brand": {
-    "name": "Nexora",
-    "tagline": "HRMS システム",
+    "name": "Stafhive",
+    "tagline": "人事管理システム",
     "workspace": "ワークスペース"
   },
   "search": {
@@ -82,5 +82,10 @@
     "wfhRequests": "在宅勤務申請",
     "workFromHome": "在宅勤務",
     "language": "言語"
+  },
+  "sheet": {
+    "jumpTo": "ジャンプ",
+    "account": "アカウント",
+    "alerts": "通知"
   }
 }

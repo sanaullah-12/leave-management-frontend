@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   DocumentArrowUpIcon,
@@ -18,9 +18,12 @@ import type { VoiceCategory, VoicePriority } from "../../types/employeeVoice";
 import Input from "../ui/Input";
 import Button from "../ui/Button";
 import { popSpring, pressSpring } from "../../lib/motion";
+import { apiErrorMessage } from "../../utils/apiError";
 interface Props {
   open: boolean;
   onClose: () => void;
+  /** A topic already chosen on the page that opened the form. */
+  initialCategory?: VoiceCategory | null;
 }
 
 const MAX_FILES = 5;
@@ -31,7 +34,11 @@ const inputClass =
 const eyebrow =
   "text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500";
 
-const SubmitVoiceModal: React.FC<Props> = ({ open, onClose }) => {
+const SubmitVoiceModal: React.FC<Props> = ({
+  open,
+  onClose,
+  initialCategory,
+}) => {
   const { user } = useAuth();
   const submit = useSubmitVoice();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -51,6 +58,11 @@ const SubmitVoiceModal: React.FC<Props> = ({ open, onClose }) => {
   const [files, setFiles] = useState<File[]>([]);
   const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Each opening starts on the topic it was opened for, if any.
+  useEffect(() => {
+    if (open && initialCategory) setCategory(initialCategory);
+  }, [open, initialCategory]);
 
   const reset = () => {
     setPhase("form");
@@ -91,8 +103,9 @@ const SubmitVoiceModal: React.FC<Props> = ({ open, onClose }) => {
     setFiles((prev) => prev.filter((_, i) => i !== idx));
 
   const canSubmit = useMemo(
-    () => !!category && title.trim().length > 0 && description.trim().length > 0,
-    [category, title, description]
+    () =>
+      !!category && title.trim().length > 0 && description.trim().length > 0,
+    [category, title, description],
   );
 
   const handleSubmit = () => {
@@ -118,7 +131,7 @@ const SubmitVoiceModal: React.FC<Props> = ({ open, onClose }) => {
       },
       onError: (err: any) => {
         setError(
-          err?.response?.data?.message || "Something went wrong. Please try again."
+          apiErrorMessage(err, "Something went wrong. Please try again."),
         );
       },
     });
@@ -429,10 +442,12 @@ const SubmitVoiceModal: React.FC<Props> = ({ open, onClose }) => {
 
             {/* Actions */}
             <div className="flex items-center justify-end gap-3 border-t border-gray-100 pt-4 dark:border-gray-800">
-              <Button variant="secondary"
+              <Button
+                variant="secondary"
                 type="button"
                 onClick={close}
-                disabled={submit.isPending}>
+                disabled={submit.isPending}
+              >
                 Cancel
               </Button>
               <motion.button

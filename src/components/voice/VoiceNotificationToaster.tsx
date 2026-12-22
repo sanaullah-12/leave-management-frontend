@@ -23,7 +23,7 @@ const VoiceNotificationToaster: React.FC = () => {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
   const navigate = useNavigate();
-  const { notifications, markRead } = useNotifications({ limit: 20 });
+  const { notifications, markRead, isLoaded } = useNotifications({ limit: 20 });
 
   // Baseline = ids already present on first load (never toasted retroactively).
   const baseline = useRef<Set<string> | null>(null);
@@ -32,6 +32,10 @@ const VoiceNotificationToaster: React.FC = () => {
 
   useEffect(() => {
     if (!isAdmin) return;
+    // The baseline is taken from the first real answer. Taken while the list
+    // was still loading, it was empty, and every unread voice notification
+    // already on the server popped up again on each sign-in and reload.
+    if (!isLoaded) return;
 
     if (baseline.current === null) {
       baseline.current = new Set(notifications.map((n) => n._id));
@@ -76,7 +80,7 @@ const VoiceNotificationToaster: React.FC = () => {
 
       return unchanged ? current : capped;
     });
-  }, [notifications, isAdmin]);
+  }, [notifications, isAdmin, isLoaded]);
 
   const remove = (id: string) =>
     setVisible((v) => v.filter((n) => n._id !== id));

@@ -33,6 +33,7 @@ import {
 } from "../../hooks/useWfhSession";
 import { showErrorToast, showSuccessToast } from "../../utils/toastHelpers";
 import { requestDesktopNotices } from "../../services/desktopNotifications";
+import { apiErrorMessage } from "../../utils/apiError";
 
 /**
  * WFH - Today
@@ -122,7 +123,7 @@ const WfhTodayCard: React.FC = () => {
       showSuccessToast(success);
     } catch (error: any) {
       showErrorToast(
-        error?.response?.data?.message || "Could not update your work session"
+        apiErrorMessage(error, "Could not update your work session")
       );
     }
   };
@@ -147,7 +148,7 @@ const WfhTodayCard: React.FC = () => {
       showSuccessToast(success);
     } catch (error: any) {
       showErrorToast(
-        error?.response?.data?.message || "Could not update your tasks"
+        apiErrorMessage(error, "Could not update your tasks")
       );
     }
   };

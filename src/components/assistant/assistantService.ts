@@ -1,5 +1,5 @@
 /**
- * Nexora Assistant - helper service.
+ * Stafhive Assistant - helper service.
  *
  * The single seam between the assistant and everything outside React: durable
  * preferences, the greeting policy and small shared utilities.

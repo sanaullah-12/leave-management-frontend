@@ -141,7 +141,7 @@ export function useWfhPolicy() {
  */
 export function useWorkModeSchedule(
   startDate: string | null,
-  endDate: string | null
+  endDate: string | null,
 ) {
   const { isAuthenticated } = useAuth();
   return useQuery({
@@ -186,7 +186,9 @@ export function useSubmitWfhRequest() {
       const res = await workFromHomeAPI.submitRequest(data);
       return res.data;
     },
-    onSuccess: invalidate,
+    // Settled, not only success: a request that timed out on the way back
+    // may still have been saved, and the list should show it if so.
+    onSettled: invalidate,
   });
 }
 

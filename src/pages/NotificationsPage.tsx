@@ -1,6 +1,5 @@
 import React from "react";
 import SectionHeader from "../components/ui/SectionHeader";
-import { sectionIllustration } from "../components/ui/illustrations";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { formatDistanceToNow } from "date-fns";
@@ -34,7 +33,6 @@ const NotificationsPage: React.FC = () => {
       {/* Header */}
       <motion.div variants={staggerItem}>
         <SectionHeader
-          variant="notifications"
           eyebrow="Activity"
           title="Notifications"
           description={
@@ -44,7 +42,6 @@ const NotificationsPage: React.FC = () => {
                 } waiting on you.`
               : "You're all caught up - nothing needs your attention."
           }
-          illustration={sectionIllustration("notifications")}
           action={
             unreadCount > 0 ? (
               <button onClick={() => markAllRead()} className="sh-action">

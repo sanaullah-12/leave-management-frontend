@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import AppLogo from "../AppLogo";
+import { StafhiveWordmark } from "../StafhiveMark";
 import AuthBrandPanel from "./AuthBrandPanel";
 import AuthMobileBrand from "./AuthMobileBrand";
 import useMediaQuery from "../../hooks/useMediaQuery";
@@ -18,7 +19,7 @@ interface AuthLayoutProps {
  * Shell for every unauthenticated screen - login, signup, forgot password,
  * invite acceptance.
  *
- * Two halves with one job each: `AuthBrandPanel` tells the Nexora product
+ * Two halves with one job each: `AuthBrandPanel` tells the Stafhive product
  * story, this file owns nothing but layout and navigation, and the calling page
  * supplies the form. No authentication logic passes through here.
  *
@@ -90,11 +91,9 @@ const AuthLayout: React.FC<AuthLayoutProps> = ({ activeTab, children }) => {
           <Link to="/landing" className="-my-1 flex min-h-[44px] items-center gap-2.5 py-1 lg:hidden">
             <AppLogo size={34} />
             <span className="leading-none">
-              <span className="block text-sm font-bold text-gray-900 dark:text-white">
-                Nexora
-              </span>
-              <span className="mt-1 block text-[8px] font-semibold uppercase tracking-[0.24em] text-gray-400 dark:text-gray-500">
-                The HRMS System
+              <StafhiveWordmark size={17} />
+              <span className="mt-1.5 block text-[8px] font-semibold uppercase tracking-[0.24em] text-gray-400 dark:text-gray-500">
+                HR Management System
               </span>
             </span>
           </Link>

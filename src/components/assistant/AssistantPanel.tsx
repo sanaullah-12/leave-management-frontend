@@ -1,5 +1,5 @@
 /**
- * Nexora Assistant - the panel.
+ * Stafhive Assistant - the panel.
  *
  * A docked conversation surface: header, transcript, suggestions and the
  * question input. It renders whatever the state hook gives it and knows

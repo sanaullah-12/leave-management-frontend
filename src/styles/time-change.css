@@ -1,0 +1,57 @@
+/* ==========================================================================
+   TIME CHANGES
+
+   Built on the dashboard deck. Two marks are its own: the hatch that fills
+   the late part of every timeline, and the pulse on anything that needs a
+   decision soon. Both stop under reduced motion.
+   ========================================================================== */
+
+.tc-hatch {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgb(var(--danger-500) / 0.28) 0 3px,
+    rgb(var(--danger-500) / 0.08) 3px 7px
+  );
+}
+
+/* A soft ring that breathes around something urgent. */
+.tc-pulse {
+  position: relative;
+}
+
+.tc-pulse::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  border: 2px solid currentColor;
+  opacity: 0;
+  animation: tc-pulse 2.2s ease-out infinite;
+}
+
+@keyframes tc-pulse {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-pulse::after {
+    animation: none;
+  }
+}
+
+/* Warning text: the deep amber on light, a light amber on dark, so the
+   "still late" and "waiting" notes stay readable in both modes. */
+:root {
+  --tc-warn-ink: rgb(var(--warning-700));
+}
+
+html.dark {
+  --tc-warn-ink: rgb(var(--warning-300));
+}

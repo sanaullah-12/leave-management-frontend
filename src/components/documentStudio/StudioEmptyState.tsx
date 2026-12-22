@@ -17,7 +17,7 @@ interface Props {
 const StudioEmptyState: React.FC<Props> = ({
   onCreate,
   headline = "Create your first HR document",
-  sub = "Design offer letters, certificates and more - beautifully, without ever leaving Nexora.",
+  sub = "Design offer letters, certificates and more - beautifully, without ever leaving Stafhive.",
   ctaLabel = "Create Template",
 }) => {
   return (

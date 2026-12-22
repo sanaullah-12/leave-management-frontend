@@ -10,7 +10,7 @@ import {
 import { EASE as MOTION_EASE } from "../../lib/motion";
 
 /* ============================================================
-   Nexora landing - shared design primitives
+   Stafhive landing - shared design primitives
    A small, cohesive kit of scroll-reveal, motion and layout
    helpers used across every marketing section. Everything is
    GPU-friendly (transform/opacity/filter only) and degrades
@@ -243,7 +243,7 @@ export const SectionHeading: React.FC<SectionHeadingProps> = ({
   </div>
 );
 
-/* ---------- Gradient text (Nexora brand sheen) ---------- */
+/* ---------- Gradient text (Stafhive brand sheen) ---------- */
 
 export const GradientText: React.FC<{
   children: React.ReactNode;
@@ -253,7 +253,7 @@ export const GradientText: React.FC<{
     className={"bg-clip-text text-transparent " + className}
     style={{
       backgroundImage:
-        "linear-gradient(100deg, #3E5BF6 0%, #6E86FF 35%, #2FC98D 100%)",
+        "linear-gradient(100deg, #1D4ED8 0%, #3B82F6 35%, #38BDF8 100%)",
     }}
   >
     {children}

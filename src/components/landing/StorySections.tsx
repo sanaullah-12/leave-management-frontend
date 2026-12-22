@@ -88,13 +88,13 @@ export const SolutionSection: React.FC = () => (
         <div>
           <SectionHeading
             align="left"
-            eyebrow="The Nexora way"
+            eyebrow="The Stafhive way"
             title={
               <>
                 Everything HR, <GradientText>beautifully unified</GradientText>
               </>
             }
-            description="Nexora replaces the patchwork with a single, elegant system. Every workflow connects - so nothing slips, and everyone stays in sync."
+            description="Stafhive replaces the patchwork with a single, elegant system. Every workflow connects - so nothing slips, and everyone stays in sync."
           />
           <motion.ul
             variants={stagger(0.08)}
@@ -150,7 +150,7 @@ const OrbitDiagram: React.FC = () => {
       ))}
       {/* center */}
       <div className="absolute left-1/2 top-1/2 flex h-24 w-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-2xl shadow-blue-500/40">
-        <span className="text-2xl font-bold">Nexora</span>
+        <span className="text-2xl font-bold">Stafhive</span>
         <span className="text-[10px] opacity-80">core</span>
       </div>
       {/* nodes */}

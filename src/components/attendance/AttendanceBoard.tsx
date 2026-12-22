@@ -1,8 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { ArrowPathIcon } from "@heroicons/react/24/outline";
 import Select from "../ui/Select";
-import { CARD } from "../../lib/surfaces";
-import { AccentEdge } from "../ui/CardAccents";
 import { useThemeAccent } from "../../hooks/useThemeAccent";
 import {
   PERIOD_OPTIONS,
@@ -47,6 +45,11 @@ interface Props {
   title?: string;
   /** Rendered under the table, e.g. a link through to the full page. */
   footer?: React.ReactNode;
+  /** Skip the day summary, when the host page already shows it. */
+  hideSummary?: boolean;
+  /** Control the status filter from outside (e.g. the dashboard's hive). */
+  statusFilter?: string | null;
+  onStatusFilterChange?: (status: string | null) => void;
 }
 
 const AttendanceBoard: React.FC<Props> = ({
@@ -56,6 +59,9 @@ const AttendanceBoard: React.FC<Props> = ({
   role,
   title,
   footer,
+  hideSummary = false,
+  statusFilter: controlledFilter,
+  onStatusFilterChange,
 }) => {
   const accent = useThemeAccent(600);
   const isSelfView = role === "employee";
@@ -77,7 +83,9 @@ const AttendanceBoard: React.FC<Props> = ({
   // Which state the day is narrowed to, set by the summary tiles. Cleared on
   // a period change: "absent" is a filter on a day, not on a quarter, and
   // carrying it across would hide rows the new period never filtered.
-  const [statusFilter, setStatusFilter] = useState<string | null>(null);
+  const [ownFilter, setOwnFilter] = useState<string | null>(null);
+  const statusFilter = controlledFilter !== undefined ? controlledFilter : ownFilter;
+  const setStatusFilter = onStatusFilterChange ?? setOwnFilter;
 
   const changePeriod = useCallback(
     (next: string) => {
@@ -86,7 +94,7 @@ const AttendanceBoard: React.FC<Props> = ({
       setStatusFilter(null);
       onRangeChange?.(periodRange(key));
     },
-    [onRangeChange]
+    [onRangeChange, setStatusFilter]
   );
 
   const totals = data?.totals || EMPTY_ROSTER_TOTALS;
@@ -115,9 +123,9 @@ const AttendanceBoard: React.FC<Props> = ({
 
   const hasRecords =
     !!data &&
-    (data.days.length > 0 ||
-      data.rows.length > 0 ||
-      data.byDate.length > 0);
+    ((data.days?.length ?? 0) > 0 ||
+      (data.rows?.length ?? 0) > 0 ||
+      (data.byDate?.length ?? 0) > 0);
 
   const caption = () => {
     if (loading) return "Loading attendance...";
@@ -128,25 +136,21 @@ const AttendanceBoard: React.FC<Props> = ({
   };
 
   return (
-    <section
-      className={`relative overflow-hidden ${CARD}`}
-      aria-label="Attendance"
-    >
-      <AccentEdge color={accent} />
+    <section className="relative" aria-label="Attendance">
 
       {/* Heading, period filter */}
-      <div className="flex flex-wrap items-start justify-between gap-3 p-4 pb-3 sm:p-5 sm:pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 pb-5">
         <div className="min-w-0">
           {/* The section title carries the whole card, so it is set at the
               size a card title is set at elsewhere rather than at row size. */}
-          <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-gray-100">
+          <h2 className="text-[17px] font-bold tracking-[-0.02em] text-gray-900 dark:text-gray-100">
             {title ||
               (isSelfView
                 ? "My attendance"
                 : period === "today"
                 ? "Today's attendance"
                 : "Attendance")}
-          </h3>
+          </h2>
           <p className="mt-0.5 truncate text-[13px] text-gray-500 dark:text-gray-400">
             {caption()}
             {data?.cutoffTime && hasRecords && !loading && (
@@ -199,7 +203,7 @@ const AttendanceBoard: React.FC<Props> = ({
           numbers is one row too many on a phone. The chip strip has no such
           list under it, so it shows at every width. */}
       {singleDay ? (
-        <div className="hidden lg:block">
+        hideSummary ? null : <div className="hidden lg:block">
           <TodaySummary
             totals={totals}
             loading={loading}
@@ -209,7 +213,7 @@ const AttendanceBoard: React.FC<Props> = ({
           />
         </div>
       ) : (
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-gray-200/70 px-5 pb-4 dark:border-gray-700">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pb-4">
           {chips.map((chip) => (
             <span key={chip.label} className="flex items-center gap-1.5 text-sm">
               <span
@@ -229,7 +233,7 @@ const AttendanceBoard: React.FC<Props> = ({
 
       {/* How a multi-day period is grouped */}
       {!singleDay && hasRecords && !error && (
-        <div className="flex items-center gap-2 px-5 py-3">
+        <div className="flex items-center gap-2 py-3">
           <div className="flex gap-1 rounded-full bg-gray-100 p-1 dark:bg-gray-700/50">
             {[
               { key: "date" as const, label: "By date" },
@@ -259,7 +263,7 @@ const AttendanceBoard: React.FC<Props> = ({
       )}
 
       {error ? (
-        <div className="px-5 py-12 text-center">
+        <div className="py-12 text-center">
           <p className="text-sm text-[var(--danger-text)]">{error}</p>
           <button
             type="button"
@@ -270,7 +274,7 @@ const AttendanceBoard: React.FC<Props> = ({
           </button>
         </div>
       ) : !loading && !hasRecords ? (
-        <div className="px-5 py-12 text-center">
+        <div className="border-t border-[var(--border-default)] py-12 text-center">
           <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
             {/* The server says when the reason is something other than a quiet
                 day - an account with no device ID has no record to be empty. */}
@@ -324,14 +328,14 @@ const AttendanceBoard: React.FC<Props> = ({
       )}
 
       {data?.detailTruncated && !loading && !error && (
-        <p className="px-5 pb-4 text-xs text-gray-400">
+        <p className="pb-4 text-xs text-gray-400">
           This range is too wide to list every day for every employee, so it is
           shown as counts.
         </p>
       )}
 
       {(footer || fetchedAt) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200/70 px-5 py-3 dark:border-gray-700">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
           {footer}
           {/* How old the figures are. A roster reads as live whether or not
               it is, so a section that fetched once on mount has to say when

@@ -1,5 +1,5 @@
 /**
- * Nexora Assistant - typing indicator.
+ * Stafhive Assistant - typing indicator.
  *
  * Three dots on a staggered loop. Announced politely to screen readers so the
  * pause is legible without sight, and it collapses to a static label under

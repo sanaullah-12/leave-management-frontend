@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import SectionHeader from "../components/ui/SectionHeader";
-import { sectionIllustration } from "../components/ui/illustrations";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -30,6 +29,7 @@ import "../styles/design-system.css";
 
 import Input from "../components/ui/Input";
 import Button from "../components/ui/Button";
+import { apiErrorMessage } from "../utils/apiError";
 
 /** One label style for the toolbar, so four cells cannot drift apart. */
 const FIELD_LABEL =
@@ -168,8 +168,7 @@ const EmployeesPage: React.FC = () => {
     onError: (error: any) => {
       console.error("Failed to delete employee:", error);
       const errorMessage =
-        error?.response?.data?.message ||
-        "Failed to delete employee. Please try again.";
+        apiErrorMessage(error, "Failed to delete employee. Please try again.");
       setError(errorMessage);
       console.error("Failed to delete employee:", errorMessage);
     },
@@ -239,11 +238,9 @@ const EmployeesPage: React.FC = () => {
   return (
     <div className="space-y-6 stagger-children">
       <SectionHeader
-        variant="employees"
         eyebrow="Workforce"
         title="Manage Employees"
         description="Invite people, manage their records and keep the roster current."
-        illustration={sectionIllustration("employees")}
         action={
           <>
             <button
@@ -287,10 +284,11 @@ const EmployeesPage: React.FC = () => {
         >
           <UserIcon className="w-4 h-4 mr-2" />
           Employees (
-          {(employeesData as any)?.data?.employees?.length ||
-            (employeesData as any)?.employees?.length ||
+          {(employeesData as any)?.data?.pagination?.total ??
+            (employeesData as any)?.data?.employees?.length ??
+            (employeesData as any)?.employees?.length ??
             0}
-          /{(employeesData as any)?.data?.pagination?.total || "unknown"})
+          )
         </button>
         <button
           onClick={() => setActiveTab("admins")}
@@ -310,7 +308,7 @@ const EmployeesPage: React.FC = () => {
       </div>
 
       {/* Search & Report Section */}
-      <div className="card">
+      <div className="card p-5">
         <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
           <MagnifyingGlassIcon className="h-5 w-5 inline mr-2" />
           Search & Generate Reports

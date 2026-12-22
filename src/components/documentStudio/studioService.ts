@@ -64,10 +64,10 @@ export const DEFAULT_COMPANY: CompanyProfile = {
 };
 
 export const DEFAULT_BRAND: BrandSettings = {
-  accent: "#ed5f0c",
+  accent: "#1d4ed8",
   letterhead: "classic",
   footer: "line",
-  headingFont: "'Geist', ui-sans-serif, system-ui, sans-serif",
+  headingFont: "'Inter Variable', ui-sans-serif, system-ui, sans-serif",
   showLogo: true,
   showTagline: true,
   showRegistration: false,

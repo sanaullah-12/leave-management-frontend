@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import SectionHeader from "../components/ui/SectionHeader";
-import { sectionIllustration } from "../components/ui/illustrations";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -395,11 +394,9 @@ const DocumentStudioPage: React.FC = () => {
       {/* ============ Header ============ */}
       <motion.div variants={staggerItem}>
         <SectionHeader
-          variant="documents"
           eyebrow="HR documents"
           title="Document Studio"
-          description="Create, manage and generate professional HR documents without leaving Nexora."
-          illustration={sectionIllustration("documents")}
+          description="Create, manage and generate professional HR documents without leaving Stafhive."
           action={
             <>
               {canManage && (

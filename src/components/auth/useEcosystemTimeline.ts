@@ -105,7 +105,7 @@ export function useEcosystemTimeline(scope: RefObject<HTMLElement | null>) {
         const intro = gsap.timeline({ defaults: { ease: "power3.out" } });
 
         intro
-          // 1. The Nexora core arrives first - everything hangs off it.
+          // 1. The Stafhive core arrives first - everything hangs off it.
           .to(glow, { opacity: 1, scale: 1, duration: 1.1 })
           .to(
             core,

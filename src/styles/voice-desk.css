@@ -1,0 +1,8 @@
+/* Employee Voice. Amber text that stays readable in both themes: the dark
+   theme redeclares the darker warning steps, so the ink is picked per theme. */
+:root {
+  --vd-warn-ink: rgb(var(--warning-700));
+}
+html.dark {
+  --vd-warn-ink: rgb(var(--warning-300));
+}

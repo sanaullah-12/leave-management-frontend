@@ -1,5 +1,5 @@
 /**
- * Nexora Assistant - provider registry.
+ * Stafhive Assistant - provider registry.
  *
  * One place decides which engine answers questions. Today that is always the
  * local knowledge base; tomorrow it can be an LLM, chosen per environment, per

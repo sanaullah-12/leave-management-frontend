@@ -2,7 +2,7 @@ import React from "react";
 import { MODULES_BY_ORDER, connectorGeometry } from "./ecosystem";
 
 /**
- * The connective tissue of the ecosystem: one line from the Nexora core out to
+ * The connective tissue of the ecosystem: one line from the Stafhive core out to
  * each module, plus the dot that travels along it.
  *
  * Drawn in a normalised 0-100 viewBox so it lines up exactly with the

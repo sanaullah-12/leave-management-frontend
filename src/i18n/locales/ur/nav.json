@@ -1,7 +1,7 @@
 {
   "brand": {
-    "name": "نیکسورا",
-    "tagline": "ایچ آر ایم ایس سسٹم",
+    "name": "Stafhive",
+    "tagline": "ایچ آر مینجمنٹ سسٹم",
     "workspace": "ورک اسپیس"
   },
   "search": {
@@ -82,5 +82,10 @@
     "wfhRequests": "گھر سے کام کی درخواستیں",
     "workFromHome": "گھر سے کام",
     "language": "زبان"
+  },
+  "sheet": {
+    "jumpTo": "فوری رسائی",
+    "account": "اکاؤنٹ",
+    "alerts": "اطلاعات"
   }
 }

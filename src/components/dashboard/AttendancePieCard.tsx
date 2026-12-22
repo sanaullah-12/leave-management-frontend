@@ -1,7 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
-import { CARD } from "../../lib/surfaces";
-import { AccentEdge } from "../ui/CardAccents";
 import { useThemeAccent } from "../../hooks/useThemeAccent";
 import { attendanceAPI } from "../../services/api";
 import useChartMotion from "../../hooks/useChartMotion";
@@ -176,14 +174,13 @@ const AttendancePieCard: React.FC<Props> = ({ role, employeeId }) => {
     : 0;
 
   return (
-    <div className={`relative overflow-hidden ${CARD} p-5 sm:p-6`}>
-      <AccentEdge color={accent} />
+    <div className="relative">
 
       <div className="mb-4">
-        <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+        <p className="font-display text-[16px] font-bold tracking-[-0.015em] text-gray-900 dark:text-gray-100">
           Attendance this month
         </p>
-        <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
+        <p className="mt-0.5 text-[13px] text-gray-500 dark:text-gray-400">
           {caption || range.label}
         </p>
       </div>
@@ -235,7 +232,7 @@ const AttendancePieCard: React.FC<Props> = ({ role, employeeId }) => {
 
             {/* Centre reading: the first slice's share, which is the good one. */}
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-2xl font-bold tabular-nums text-gray-900 dark:text-white">
+              <span className="font-display text-[26px] font-bold tracking-[-0.03em] tabular-nums text-gray-900 dark:text-white">
                 {headline}%
               </span>
               <span className="text-[11px] text-gray-400">

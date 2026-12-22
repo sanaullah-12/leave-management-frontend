@@ -1,5 +1,5 @@
 /**
- * Nexora Assistant - public surface.
+ * Stafhive Assistant - public surface.
  *
  * The app only needs {@link NexoraAssistant}. Everything else is exported for
  * tooling, tests and future extensions (an AI provider, a "Help" button

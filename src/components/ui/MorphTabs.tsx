@@ -34,6 +34,8 @@ export interface MorphTabOption<T extends string> {
   label: string;
   /** Optional leading glyph. Sized by the caller. */
   icon?: React.ReactNode;
+  /** A quiet count after the label (`line` variant), e.g. items waiting. */
+  badge?: React.ReactNode;
 }
 
 export interface MorphTabsProps<T extends string> {
@@ -45,7 +47,9 @@ export interface MorphTabsProps<T extends string> {
    * `well` is the full-width strip the mobile dashboard uses; `inline` is the
    * compact control that sits beside a chart heading.
    */
-  variant?: "well" | "inline";
+  variant?: "well" | "inline" | "line";
+  /** `line` only: share the width equally (phones) instead of hugging the labels. */
+  stretch?: boolean;
   className?: string;
 }
 
@@ -55,8 +59,20 @@ export function MorphTabs<T extends string>({
   options,
   ariaLabel,
   variant = "well",
+  stretch = false,
   className = "",
 }: MorphTabsProps<T>) {
+  if (variant === "line")
+    return (
+      <LineTabs
+        value={value}
+        onChange={onChange}
+        options={options}
+        ariaLabel={ariaLabel}
+        stretch={stretch}
+        className={className}
+      />
+    );
   // Scoped so two tab strips on one page do not hand the pill to each other.
   const group = React.useId();
   const well = variant === "well";
@@ -101,11 +117,7 @@ export function MorphTabs<T extends string>({
                 aria-hidden="true"
                 className={`absolute inset-0 ${
                   well ? "rounded-[11px]" : "rounded-full"
-                } ${
-                  well
-                    ? ""
-                    : "bg-[var(--surface-raised)] shadow-sm"
-                }`}
+                } ${well ? "" : "bg-[var(--surface-raised)] shadow-sm"}`}
                 style={
                   well
                     ? {
@@ -125,6 +137,98 @@ export function MorphTabs<T extends string>({
               {option.icon}
               {option.label}
             </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * The quiet strip: labels on a hairline, the selection a 2px rule that slides
+ * between them. It names the screen without competing with it - the old
+ * raised pill strip was the loudest thing above the fold and said the least.
+ */
+function LineTabs<T extends string>({
+  value,
+  onChange,
+  options,
+  ariaLabel,
+  stretch,
+  className,
+}: Omit<MorphTabsProps<T>, "variant">) {
+  const group = React.useId();
+  const refs = React.useRef<(HTMLButtonElement | null)[]>([]);
+
+  // Arrow keys move along the strip, as a tablist should.
+  const onKeyDown = (e: React.KeyboardEvent, i: number) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    const next =
+      (i + (e.key === "ArrowRight" ? 1 : -1) + options.length) % options.length;
+    onChange(options[next].value);
+    refs.current[next]?.focus();
+  };
+
+  return (
+    <div
+      role="tablist"
+      aria-label={ariaLabel}
+      className={`flex border-b border-[var(--border-default)] ${stretch ? "" : "gap-7"} ${className}`}
+    >
+      {options.map((option, i) => {
+        const on = option.value === value;
+        return (
+          <button
+            key={option.value}
+            ref={(el) => (refs.current[i] = el)}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            tabIndex={on ? 0 : -1}
+            onClick={() => onChange(option.value)}
+            onKeyDown={(e) => onKeyDown(e, i)}
+            className={`group relative -mb-px flex items-center gap-2 pb-3 pt-1 text-[14px] font-semibold tracking-[-0.01em] transition-colors focus-visible:outline-none ${
+              stretch ? "flex-1 justify-center" : ""
+            } ${
+              on
+                ? "text-gray-900 dark:text-white"
+                : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
+            }`}
+          >
+            {option.icon && (
+              <span
+                className={
+                  on ? "text-brand-600 dark:text-brand-300" : "opacity-70"
+                }
+              >
+                {option.icon}
+              </span>
+            )}
+            <span className="rounded-sm group-focus-visible:outline group-focus-visible:outline-2 group-focus-visible:outline-offset-4 group-focus-visible:outline-[var(--accent)]">
+              {option.label}
+            </span>
+            {option.badge !== undefined &&
+              option.badge !== null &&
+              option.badge !== 0 && (
+                <span
+                  className={`rounded-full px-1.5 py-px text-[11px] font-semibold tabular-nums ${
+                    on
+                      ? "bg-brand-600 text-white dark:bg-brand-400 dark:text-gray-900"
+                      : "bg-[var(--surface-hover)] text-gray-600 dark:text-gray-300"
+                  }`}
+                >
+                  {option.badge}
+                </span>
+              )}
+            {on && (
+              <motion.span
+                layoutId={`line-tab-${group}`}
+                transition={morphSpring}
+                aria-hidden="true"
+                className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-brand-600 dark:bg-brand-300"
+              />
+            )}
           </button>
         );
       })}

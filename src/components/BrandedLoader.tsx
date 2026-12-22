@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import NexoraLoaderMark from "./NexoraLoaderMark";
+import StafhiveMark from "./StafhiveMark";
 import { EASE } from "../lib/motion";
 
 interface BrandedLoaderProps {
@@ -90,9 +90,9 @@ const BrandedLoader: React.FC<BrandedLoaderProps> = ({
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.6, ease: EASE.out }}
-          style={{ filter: "drop-shadow(0 12px 30px rgba(37,99,235,0.16))" }}
+          style={{ filter: "drop-shadow(0 12px 30px rgba(29,78,216,0.16))" }}
         >
-          <NexoraLoaderMark size={104} />
+          <StafhiveMark size={104} animated />
         </motion.div>
 
         {/* Wordmark */}
@@ -102,7 +102,7 @@ const BrandedLoader: React.FC<BrandedLoaderProps> = ({
           transition={{ delay: 0.15, duration: 0.5, ease: EASE.out }}
           className="mt-5 text-2xl font-bold tracking-tight text-gray-900 dark:text-white"
         >
-          Nexora
+          Stafhive
         </motion.p>
 
         {/* Slogan */}
@@ -112,7 +112,7 @@ const BrandedLoader: React.FC<BrandedLoaderProps> = ({
           transition={{ delay: 0.28, duration: 0.5, ease: EASE.out }}
           className="mt-1.5 text-[11px] font-semibold uppercase tracking-[0.32em] text-gray-500 dark:text-gray-400"
         >
-          The HRMS System
+          HR Management System
         </motion.p>
 
         {/* Rotating message */}
@@ -125,7 +125,7 @@ const BrandedLoader: React.FC<BrandedLoaderProps> = ({
 
         {/* Indeterminate progress */}
         <div className="relative mt-6 h-1.5 w-56 overflow-hidden rounded-full bg-gray-200/80 dark:bg-gray-700/60">
-          <span className="animate-indeterminate bg-gradient-to-r from-blue-500 to-emerald-500" />
+          <span className="animate-indeterminate bg-gradient-to-r from-blue-600 to-sky-400" />
         </div>
       </div>
     </div>

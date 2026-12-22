@@ -1,5 +1,5 @@
 /**
- * Nexora Assistant - intent matching.
+ * Stafhive Assistant - intent matching.
  *
  * A small, dependency-free scorer that maps free text onto knowledge entries.
  * It is deliberately transparent rather than clever: exact phrasings win,

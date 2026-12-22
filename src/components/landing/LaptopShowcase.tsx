@@ -15,7 +15,7 @@ import { CountUp, GlowOrb, GridBackdrop, Reveal, EASE } from "./primitives";
 /* ============================================================
    Flagship Product Showcase.
    A realistic MacBook mockup whose screen runs a LIVE, fully
-   component-built recreation of the real Nexora app - two-tier
+   component-built recreation of the real Stafhive app - two-tier
    sidebar, "Welcome back" header, and faithful Team Management,
    Document Studio and Employee Voice surfaces (violet product
    accent). The lid opens on scroll to boot the dashboard, then
@@ -88,8 +88,8 @@ const Gauge: React.FC<{ value: number; label: string; sub: string }> = ({ value,
           />
           <defs>
             <linearGradient id="gGrad" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#8b5cf6" />
-              <stop offset="100%" stopColor="#c084fc" />
+              <stop offset="0%" stopColor="#38BDF8" />
+              <stop offset="100%" stopColor="#7DD3FC" />
             </linearGradient>
           </defs>
         </svg>
@@ -229,7 +229,7 @@ const AnalyticsScreen: React.FC = () => {
         <svg viewBox={`0 0 ${w} ${h}`} className="mt-1 h-[52%] w-full overflow-visible">
           <defs><linearGradient id="anFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="rgba(139,92,246,0.4)" /><stop offset="100%" stopColor="rgba(139,92,246,0)" /></linearGradient></defs>
           <motion.path d={area} fill="url(#anFill)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5, duration: 0.8 }} />
-          <motion.path d={line} fill="none" stroke="#a855f7" strokeWidth="2.5" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.6, ease: EASE }} />
+          <motion.path d={line} fill="none" stroke="#0EA5E9" strokeWidth="2.5" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.6, ease: EASE }} />
         </svg>
         <div className="mt-0.5 flex justify-between px-1 text-[7.5px] text-gray-500">{["Jan", "Mar", "May", "Jul", "Sep", "Nov"].map((m) => <span key={m}>{m}</span>)}</div>
       </div>
@@ -537,7 +537,7 @@ const LaptopShowcase: React.FC = () => {
 
         <Reveal className="mb-8 text-center">
           <span className="text-overline text-violet-300">Product experience</span>
-          <h2 className="mt-3 text-[clamp(1.9rem,4vw,3.1rem)] font-bold tracking-[-0.025em] text-white">See Nexora in action</h2>
+          <h2 className="mt-3 text-[clamp(1.9rem,4vw,3.1rem)] font-bold tracking-[-0.025em] text-white">See Stafhive in action</h2>
           <p className="mx-auto mt-3 max-w-xl text-[1.0625rem] text-gray-400">Manage employees, attendance, leave, documents, announcements and analytics from one intelligent platform.</p>
         </Reveal>
 

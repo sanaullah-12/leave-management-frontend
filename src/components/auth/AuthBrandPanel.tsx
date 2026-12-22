@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
 import { motion } from "framer-motion";
 import AppLogo from "../AppLogo";
+import { StafhiveWordmark } from "../StafhiveMark";
 import { EASE } from "../../lib/motion";
 
 const EcosystemVisual = React.lazy(() => import("./EcosystemVisual"));
@@ -8,7 +9,7 @@ const EcosystemVisual = React.lazy(() => import("./EcosystemVisual"));
 /**
  * The desktop brand half of the authentication screen.
  *
- * It carries the product story - Nexora is a full HRMS platform, not a leave
+ * It carries the product story - Stafhive is a full HRMS platform, not a leave
  * tool - and nothing else. No authentication state reaches this file, which is
  * what lets the visual layer be swapped or restyled without going near the
  * login logic.
@@ -38,21 +39,21 @@ const VisualPlaceholder: React.FC = () => (
 
 const AuthBrandPanel: React.FC = () => (
   <aside className="relative flex flex-col overflow-hidden">
-    {/* Layered brand gradient - unchanged Nexora palette, deeper canvas. */}
+    {/* Stafhive navy, lit from the top left. */}
     <div
       className="absolute inset-0"
       style={{
         background:
-          "radial-gradient(900px circle at 20% 8%, #2b2f6e 0%, transparent 55%), radial-gradient(1000px circle at 25% 100%, #0e5f57 0%, transparent 55%), linear-gradient(160deg, #0a0d1c 0%, #0b1020 55%, #071316 100%)",
+          "radial-gradient(900px circle at 15% 0%, #1d4ed8 0%, transparent 60%), linear-gradient(160deg, #0f1e5a 0%, #0c1849 60%, #0a1440 100%)",
       }}
     />
-    {/* Faint dot grid, faded out towards the edges. */}
+    {/* Hive grid, faded out towards the edges. */}
     <div
       className="absolute inset-0 opacity-[0.5]"
       style={{
         backgroundImage:
-          "radial-gradient(rgba(255,255,255,0.09) 1px, transparent 1px)",
-        backgroundSize: "26px 26px",
+          'url(\"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2738.1%27 height=%2766%27 viewBox=%270 0 38.1 66%27%3E%3Cpath d=%27M19.05 0 38.1 11v22L19.05 44 0 33V11zM19.05 44v22%27 fill=%27none%27 stroke=%27%23ffffff%27 stroke-opacity=%27.07%27 stroke-width=%271%27/%3E%3C/svg%3E\")',
+        backgroundSize: "38.1px 66px",
         maskImage:
           "radial-gradient(70% 55% at 50% 45%, #000 0%, transparent 100%)",
         WebkitMaskImage:
@@ -67,11 +68,11 @@ const AuthBrandPanel: React.FC = () => (
       transition={{ duration: 0.5, ease: EASE.out }}
       className="relative z-10 flex shrink-0 items-center gap-3 px-8 pt-7"
     >
-      <AppLogo size={48} />
+      <AppLogo size={48} tone="white" />
       <div className="leading-none">
-        <span className="block text-lg font-bold text-white">Nexora</span>
-        <span className="mt-1.5 block text-[10px] font-semibold uppercase tracking-[0.3em] text-white/55">
-          The HRMS System
+        <StafhiveWordmark tone="white" size={22} />
+        <span className="mt-2 block text-[10px] font-semibold uppercase tracking-[0.3em] text-white/60">
+          HR Management System
         </span>
       </div>
     </motion.div>
@@ -92,16 +93,16 @@ const AuthBrandPanel: React.FC = () => (
     >
       <p className="mb-3 text-[10px] text-white/30">
         Sample workspace. Modules marked{" "}
-        <span className="text-white/45">Soon</span> are on the Nexora roadmap.
+        <span className="text-white/45">Soon</span> are on the Stafhive roadmap.
       </p>
 
       <h1 className="max-w-xl text-[26px] font-bold leading-[1.15] tracking-tight text-white xl:text-[32px]">
         One workspace for your entire{" "}
-        <span className="hrms-gradient">employee lifecycle</span>.
+        <span className="text-[#38BDF8]">employee lifecycle</span>.
       </h1>
       <p className="mt-2.5 max-w-xl text-[13px] leading-relaxed text-white/55 xl:mt-3 xl:text-sm">
         From hiring and onboarding to attendance, leave, payroll, documents and
-        performance - Nexora brings every part of HR into a single, intelligent
+        performance - Stafhive brings every part of HR into a single, intelligent
         platform.
       </p>
 

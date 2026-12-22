@@ -12,7 +12,7 @@ import {
 } from "@heroicons/react/24/outline";
 
 /**
- * The Nexora ecosystem, as told on the authentication screen.
+ * The Stafhive ecosystem, as told on the authentication screen.
  *
  * This file is the single source of truth for the hero visualisation: which
  * modules appear, where they sit in the composition, in what order they are
@@ -20,7 +20,7 @@ import {
  * authentication - it is presentation data only.
  *
  * Coordinates are expressed in *stage units*: a 0-100 square that the visual
- * maps onto its (square) container, with the Nexora core at (50, 50). The cards
+ * maps onto its (square) container, with the Stafhive core at (50, 50). The cards
  * are sized against the same square (see auth-hero.css), so an anchor that
  * clears its neighbours here clears them at every panel size.
  */
@@ -68,13 +68,13 @@ export interface EcosystemModule {
   pulse?: boolean;
 }
 
-/** Four hues only - the Nexora mark's blue and green, plus the two tints
+/** Four hues only - the Stafhive mark's blue and green, plus the two tints
  *  already used by the `.hrms-gradient` brand sweep. Roadmap modules always
  *  take violet, which makes "not yet shipped" readable at a glance. */
-const INDIGO = "#6E86FF";
+const INDIGO = "#3B82F6";
 const SKY = "#38BDF8";
-const EMERALD = "#2FC98D";
-const VIOLET = "#A78BFA";
+const EMERALD = "#60A5FA";
+const VIOLET = "#FBBF24";
 
 export const ECOSYSTEM_MODULES: EcosystemModule[] = [
   {

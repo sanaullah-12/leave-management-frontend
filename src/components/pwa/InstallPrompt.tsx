@@ -12,7 +12,7 @@ import { spring } from "../../lib/motion";
 /**
  * InstallPrompt
  * -------------
- * The "Install Nexora" surface.
+ * The "Install Stafhive" surface.
  *
  * Purely presentational: every piece of state arrives as a prop from
  * {@link PWAManager}, which reads it from PWAProvider - the single usePWA()
@@ -75,7 +75,7 @@ const InstallPrompt: React.FC<InstallPromptProps> = ({
       className="fixed inset-x-4 bottom-4 z-40 mx-auto max-w-md sm:left-auto sm:right-6 sm:mx-0"
       style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
       role="dialog"
-      aria-label="Install Nexora"
+      aria-label="Install Stafhive"
     >
       <div className={`${CARD} p-4`}>
         <div className="flex items-start gap-3">
@@ -85,11 +85,11 @@ const InstallPrompt: React.FC<InstallPromptProps> = ({
 
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-              Install Nexora
+              Install Stafhive
             </p>
             <p className="mt-0.5 text-xs leading-relaxed text-gray-600 dark:text-gray-400">
               {manualIOS
-                ? "Add Nexora to your Home Screen for full-screen access."
+                ? "Add Stafhive to your Home Screen for full-screen access."
                 : "Get faster access and a full-screen app experience."}
             </p>
           </div>
@@ -148,7 +148,7 @@ const InstallPrompt: React.FC<InstallPromptProps> = ({
           ) : (
             <>
               <ArrowDownTrayIcon className="h-4 w-4" />
-              {installing ? "Installing..." : "Install Nexora"}
+              {installing ? "Installing..." : "Install Stafhive"}
             </>
           )}
         </button>

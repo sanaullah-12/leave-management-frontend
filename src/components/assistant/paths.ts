@@ -1,5 +1,5 @@
 /**
- * Nexora Assistant - path helpers.
+ * Stafhive Assistant - path helpers.
  *
  * Deliberately tiny and dependency-free. The launcher needs to know whether
  * the assistant belongs on the current route, and that must not be a reason to

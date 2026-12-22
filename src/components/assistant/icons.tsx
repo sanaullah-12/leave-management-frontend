@@ -1,5 +1,5 @@
 /**
- * Nexora Assistant - icon resolution.
+ * Stafhive Assistant - icon resolution.
  *
  * The knowledge base is plain data and must stay free of React imports, so it
  * names an intent (`"create"`, `"money"`, ...) and this module maps it to a

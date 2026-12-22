@@ -11,7 +11,7 @@
  * per printed page, and each becomes its own PDF page, so cards and table rows
  * are never sliced down the middle.
  */
-import logoUrl from "../../assets/nexora-logo.png";
+import logoUrl from "../../assets/stafhive-logo.png";
 import { composeReportHtml } from "./reportTemplate";
 import { reportFileName, type ReportModel } from "./reportModel";
 import { buildXlsx, downloadBlob, type XlsxSheet } from "../../lib/xlsx";

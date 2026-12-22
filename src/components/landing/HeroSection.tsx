@@ -163,9 +163,9 @@ const Trace: React.FC = () => {
       >
         <defs>
           <linearGradient id="traceGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#3E5BF6" />
-            <stop offset="50%" stopColor="#6E86FF" />
-            <stop offset="100%" stopColor="#2FC98D" />
+            <stop offset="0%" stopColor="#1D4ED8" />
+            <stop offset="50%" stopColor="#3B82F6" />
+            <stop offset="100%" stopColor="#38BDF8" />
           </linearGradient>
         </defs>
 

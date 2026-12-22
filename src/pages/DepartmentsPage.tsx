@@ -1,6 +1,5 @@
 import React, { useMemo } from "react";
 import SectionHeader from "../components/ui/SectionHeader";
-import { sectionIllustration } from "../components/ui/illustrations";
 import { useAuth } from "../context/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { usersAPI } from "../services/api";
@@ -24,7 +23,7 @@ const DepartmentsPage: React.FC = () => {
     enabled: isAdmin,
     staleTime: 60 * 1000,
     refetchOnWindowFocus: false,
-  });
+  });   
 
   const departments: Dept[] = useMemo(() => {
     const list =
@@ -46,13 +45,12 @@ const DepartmentsPage: React.FC = () => {
     <div className="space-y-6 stagger-children">
       {/* Header */}
       <SectionHeader
-        variant="departments"
         eyebrow="Workforce"
         title="Departments"
         description="How the organization is divided, and who sits in each part of it."
         badge={
           isAdmin ? (
-            <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-sm font-semibold text-white ring-1 ring-inset ring-white/25">
+            <span className="sh-chip">
               {`${departments.length} ${
                 departments.length === 1 ? "department" : "departments"
               } · ${totalMembers} ${
@@ -61,7 +59,6 @@ const DepartmentsPage: React.FC = () => {
             </span>
           ) : undefined
         }
-        illustration={sectionIllustration("departments")}
       />
 
       {!isAdmin ? (

@@ -20,7 +20,7 @@
       scene recolour with `--blue-*` across all thirteen themes.
 
    The four fixed hues are the ecosystem palette from `ecosystem.ts`
-   - the Nexora mark's own blue and green plus the two brand tints.
+   - the Stafhive mark's own blue and green plus the two brand tints.
    Only the theme accent is variable, exactly as on the form side.
    ============================================================== */
 
@@ -59,18 +59,18 @@
    doorway itself shifts with the palette rather than only the props
    around it. The other two are the brand green and violet that
    `.hrms-gradient` uses for the wordmark, which is what keeps every
-   theme still reading as Nexora. */
+   theme still reading as Stafhive. */
 .nxs-arch-stop-a {
   stop-color: rgb(var(--brand-300));
 }
 .nxs-arch-stop-b {
-  stop-color: #2fc98d;
+  stop-color: #38BDF8;
 }
 .nxs-arch-stop-c {
   stop-color: rgb(var(--brand-500));
 }
 .nxs-arch-stop-d {
-  stop-color: #a78bfa;
+  stop-color: #FBBF24;
 }
 /* Repeats stop A so the flowing gradient meets itself seamlessly
    when it wraps, the same trick `.hrms-gradient` uses. */
@@ -139,7 +139,7 @@
 }
 
 .nxs-frond {
-  stroke: #2fc98d;
+  stroke: #38BDF8;
   stroke-width: 2;
   stroke-linecap: round;
   fill: none;
@@ -147,12 +147,12 @@
 }
 
 .nxs-sparkle {
-  fill: #a78bfa;
+  fill: #FBBF24;
 }
 
 .nxs-check {
   fill: none;
-  stroke: #2fc98d;
+  stroke: #38BDF8;
   stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -234,7 +234,7 @@
   50%,
   84% {
     transform: translateX(17px);
-    fill: #2fc98d;
+    fill: #38BDF8;
   }
   100% {
     transform: translateX(0);

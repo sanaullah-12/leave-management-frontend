@@ -1,6 +1,6 @@
 import React from "react";
 import { motion } from "framer-motion";
-import NexoraLoaderMark from "./NexoraLoaderMark";
+import StafhiveMark from "./StafhiveMark";
 import { EASE } from "../lib/motion";
 
 interface LogoLoaderProps {
@@ -16,9 +16,9 @@ interface LogoLoaderProps {
 }
 
 /**
- * The canonical Nexora loading state - the animated brand mark, centered, with
+ * The canonical Stafhive loading state - the animated brand mark, centered, with
  * an optional caption. Used anywhere the app is fetching a page or section, so
- * every load feels unmistakably Nexora.
+ * every load feels unmistakably Stafhive.
  */
 const LogoLoader: React.FC<LogoLoaderProps> = ({
   size = 76,
@@ -39,9 +39,9 @@ const LogoLoader: React.FC<LogoLoaderProps> = ({
       initial={{ opacity: 0, scale: 0.92 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.5, ease: EASE.out }}
-      style={{ filter: "drop-shadow(0 10px 26px rgba(37,99,235,0.14))" }}
+      style={{ filter: "drop-shadow(0 10px 26px rgba(29,78,216,0.14))" }}
     >
-      <NexoraLoaderMark size={size} />
+      <StafhiveMark size={size} animated />
     </motion.div>
     {label && (
       <p className="animate-pulse-text text-sm font-medium text-gray-500 dark:text-gray-400">

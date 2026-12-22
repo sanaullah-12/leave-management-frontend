@@ -13,6 +13,7 @@ import AuthLayout from "../components/auth/AuthLayout";
 import Input from "../components/ui/Input";
 import InlineLoader from "../components/InlineLoader";
 import { popSpring } from "../lib/motion";
+import { apiErrorMessage } from "../utils/apiError";
 
 interface ForgotPasswordForm {
   email: string;
@@ -36,7 +37,7 @@ const ForgotPasswordPage: React.FC = () => {
       await authAPI.forgotPassword(data);
       setSuccess(true);
     } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to send reset email");
+      setError(apiErrorMessage(err, "Failed to send reset email"));
     } finally {
       setIsSubmitting(false);
     }

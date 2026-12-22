@@ -16,18 +16,9 @@ import { useVoices, useVoiceStats } from "../../hooks/useEmployeeVoice";
 import AnimatedNumber from "../AnimatedNumber";
 import SubmitVoiceModal from "./SubmitVoiceModal";
 import { STATUS_META } from "../../lib/voiceMeta";
-import { DUR, EASE } from "../../lib/motion";
 
-// The shared glass card surface. Same tokens as CARD/CARD_HOVER in
-// lib/surfaces, so this widget tracks the dashboard cards beside it rather
-// than carrying its own copy of the material.
-const cardShell =
-  "group rounded-2xl bg-[var(--glass-fill)] backdrop-blur-[18px] backdrop-saturate-[1.8] " +
-  "border border-[var(--glass-edge)] " +
-  "shadow-[shadow:var(--glass-sheen),var(--glass-drop)] " +
-  "transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] " +
-  "hover:bg-[var(--glass-fill-strong)] " +
-  "hover:shadow-[shadow:var(--glass-sheen),var(--glass-drop-lifted)]";
+// A glass pane, like every other block on the dashboard.
+const cardShell = "glass group p-5 sm:p-6";
 
 const MiniStat: React.FC<{
   label: string;
@@ -35,8 +26,10 @@ const MiniStat: React.FC<{
   icon: React.ReactNode;
   tile: string;
 }> = ({ label, value, icon, tile }) => (
-  <div className="flex items-center gap-2.5 rounded-xl border border-black/[0.04] bg-black/[0.03] p-3 dark:border-white/[0.06] dark:bg-white/[0.04]">
-    <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${tile}`}>
+  <div className="flex items-center gap-2.5 py-1">
+    <span
+      className={`flex h-8 w-8 items-center justify-center rounded-lg ${tile}`}
+    >
       {icon}
     </span>
     <div className="min-w-0">
@@ -60,23 +53,25 @@ const EmployeeVoiceWidget: React.FC = () => {
   const [submitOpen, setSubmitOpen] = useState(false);
 
   const header = (
-    <div className="flex items-center justify-between px-5 pt-5 pb-3">
-      <div className="flex items-center gap-2.5">
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl text-blue-600 dark:text-blue-400 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 group-hover:-rotate-6">
-          <MegaphoneIcon className="h-5 w-5" />
+    <div className="flex items-center justify-between pb-4">
+      <div className="flex items-center gap-3">
+        <span className="glass-icon transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-rotate-6">
+          <MegaphoneIcon />
         </span>
         <div>
-          <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+          <h3 className="font-display text-[15px] font-bold tracking-[-0.015em] text-gray-900 dark:text-gray-100">
             {t("widget.title")}
           </h3>
-          <p className="text-[11px] text-gray-400">
-            {isAdmin ? t("widget.teamSubmissions") : t("widget.yourSubmissions")}
+          <p className="text-[12px] text-gray-500 dark:text-gray-400">
+            {isAdmin
+              ? t("widget.teamSubmissions")
+              : t("widget.yourSubmissions")}
           </p>
         </div>
       </div>
       <button
         onClick={() => navigate("/employee-voice")}
-        className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400"
+        className="inline-flex items-center gap-1 text-[13px] font-semibold text-brand-700 transition-colors hover:text-brand-900 dark:text-brand-300 dark:hover:text-white"
       >
         {t("widget.open")} <ArrowRightIcon className="h-3.5 w-3.5" />
       </button>
@@ -85,13 +80,9 @@ const EmployeeVoiceWidget: React.FC = () => {
 
   if (isAdmin) {
     return (
-      <motion.div
-        whileHover={{ y: -4 }}
-        transition={{ duration: DUR.slow, ease: EASE.out }}
-        className={cardShell}
-      >
+      <motion.div className={cardShell}>
         {header}
-        <div className="grid grid-cols-2 gap-2.5 px-5 pb-5 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 sm:divide-x sm:divide-[var(--border-subtle)] sm:[&>*:not(:first-child)]:pl-6">
           <MiniStat
             label={t("stats.pending")}
             value={stats?.pending ?? 0}
@@ -123,18 +114,14 @@ const EmployeeVoiceWidget: React.FC = () => {
 
   // Employee view - quick submit CTA + own open submissions count.
   const openCount = myVoices.filter(
-    (v) => v.status !== "resolved" && v.status !== "closed"
+    (v) => v.status !== "resolved" && v.status !== "closed",
   ).length;
 
   return (
     <>
-      <motion.div
-        whileHover={{ y: -4 }}
-        transition={{ duration: DUR.slow, ease: EASE.out }}
-        className={cardShell}
-      >
+      <motion.div className={cardShell}>
         {header}
-        <div className="flex items-center justify-between gap-4 px-5 pb-5">
+        <div className="flex items-center justify-between gap-4">
           <div>
             <p className="text-2xl font-bold tabular-nums text-gray-900 dark:text-white">
               <AnimatedNumber value={openCount} />
@@ -145,7 +132,12 @@ const EmployeeVoiceWidget: React.FC = () => {
                 <>
                   {" "}
                   ·{" "}
-                  <span className={STATUS_META.resolved.badge + " rounded-full px-1.5 py-0.5 text-[10px]"}>
+                  <span
+                    className={
+                      STATUS_META.resolved.badge +
+                      " rounded-full px-1.5 py-0.5 text-[10px]"
+                    }
+                  >
                     {myVoices.length} total
                   </span>
                 </>
@@ -162,7 +154,10 @@ const EmployeeVoiceWidget: React.FC = () => {
           </motion.button>
         </div>
       </motion.div>
-      <SubmitVoiceModal open={submitOpen} onClose={() => setSubmitOpen(false)} />
+      <SubmitVoiceModal
+        open={submitOpen}
+        onClose={() => setSubmitOpen(false)}
+      />
     </>
   );
 };

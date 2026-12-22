@@ -155,9 +155,9 @@ export const PricingSection: React.FC = () => {
 
 const faqs = [
   { q: "How long does setup take?", a: "Most teams are up and running in under 15 minutes. Import your employees, set your leave policies, and invite the team, no IT project required." },
-  { q: "Can I migrate from another HR tool?", a: "Yes. Nexora imports employee data, balances and history from spreadsheets or most popular HR platforms so you keep your records intact." },
+  { q: "Can I migrate from another HR tool?", a: "Yes. Stafhive imports employee data, balances and history from spreadsheets or most popular HR platforms so you keep your records intact." },
   { q: "Is my data secure?", a: "Absolutely. Data is encrypted in transit and at rest, access is role-based, and every action is audit-logged. We're built to enterprise security standards." },
-  { q: "Does it work in real time?", a: "Yes, Nexora is powered by Socket.IO. Notifications, approvals, counters and charts update instantly across every device without a refresh." },
+  { q: "Does it work in real time?", a: "Yes, Stafhive is powered by Socket.IO. Notifications, approvals, counters and charts update instantly across every device without a refresh." },
   { q: "What happens when I outgrow the free plan?", a: "Upgrade to Growth any time for unlimited employees and every premium feature. Your data and setup carry over seamlessly." },
   { q: "Do you offer support?", a: "Every plan includes support, and Growth & Enterprise get priority response. Enterprise customers also get a dedicated success manager." },
 ];

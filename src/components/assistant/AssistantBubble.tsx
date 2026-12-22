@@ -1,5 +1,5 @@
 /**
- * Nexora Assistant - launcher and greeting bubble.
+ * Stafhive Assistant - launcher and greeting bubble.
  *
  * Two pieces of one control: a permanent floating button, and a speech bubble
  * that appears beside it a few seconds after load. The bubble is the only part

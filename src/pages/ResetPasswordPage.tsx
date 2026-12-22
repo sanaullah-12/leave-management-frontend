@@ -13,6 +13,7 @@ import {
 import { authAPI } from '../services/api';
 
 import Button from "../components/ui/Button";
+import { apiErrorMessage } from "../utils/apiError";
 interface ResetPasswordForm {
   password: string;
   confirmPassword: string;
@@ -49,7 +50,7 @@ const ResetPasswordPage: React.FC = () => {
         const response = await authAPI.verifyResetToken(token!);
         setTokenValidation(response.data);
       } catch (error: any) {
-        setError(error.response?.data?.message || 'Invalid or expired reset token');
+        setError(apiErrorMessage(error, 'Invalid or expired reset token'));
         setTokenValidation({ valid: false });
       } finally {
         setIsLoadingToken(false);
@@ -69,7 +70,7 @@ const ResetPasswordPage: React.FC = () => {
       await authAPI.resetPassword(token!, { password: data.password });
       setSuccess(true);
     } catch (error: any) {
-      setError(error.response?.data?.message || 'Failed to reset password');
+      setError(apiErrorMessage(error, 'Failed to reset password'));
     } finally {
       setIsSubmitting(false);
     }

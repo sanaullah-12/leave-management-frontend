@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import SectionHeader from "../components/ui/SectionHeader";
 import { CardHeading, Meta } from "../components/ui/CardPrimitives";
 import LeaveBalanceRow from "../components/leaves/LeaveBalanceRow";
-import { sectionIllustration } from "../components/ui/illustrations";
 import { CARD } from "../lib/surfaces";
 import { useThemeAccent } from "../hooks/useThemeAccent";
 import { useParams, useNavigate } from "react-router-dom";
@@ -419,12 +418,11 @@ const EmployeeDetailPageReal: React.FC = () => {
     <div className="space-y-6 stagger-children">
       {/* Header */}
       <SectionHeader
-        variant="employees"
         eyebrow={
           <button
             type="button"
             onClick={() => navigate("/employees")}
-            className="inline-flex items-center gap-1.5 uppercase tracking-[0.14em] transition-colors hover:text-white"
+            className="inline-flex items-center gap-1.5 uppercase tracking-[0.12em] transition-colors hover:text-brand-900 dark:hover:text-white"
           >
             <ArrowLeftIcon className="h-3.5 w-3.5" />
             Back to Employees
@@ -432,7 +430,6 @@ const EmployeeDetailPageReal: React.FC = () => {
         }
         title="Employee Details"
         description="Leave overview and analytics for this employee."
-        illustration={sectionIllustration("employees")}
         action={
           isAdmin && !isEditingAllocation ? (
             <button onClick={handleStartEdit} className="sh-action-primary">

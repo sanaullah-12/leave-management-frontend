@@ -3,7 +3,7 @@ import { Navigate, Outlet } from "react-router-dom";
 import { hasSeenOnboarding } from "../../utils/onboarding";
 
 /**
- * Sends a browser that has never run Nexora into the introduction before it
+ * Sends a browser that has never run Stafhive into the introduction before it
  * reaches a sign-in form.
  *
  * It guards the public routes rather than the authenticated ones because an

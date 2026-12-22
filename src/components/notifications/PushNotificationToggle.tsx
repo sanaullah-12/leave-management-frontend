@@ -187,9 +187,9 @@ const PushNotificationToggle: React.FC<{
       >
         <p className="text-sm leading-relaxed text-gray-600 dark:text-gray-300">
           {isEnabled
-            ? "You will be notified on this device even when Nexora is closed."
+            ? "You will be notified on this device even when Stafhive is closed."
             : isBlocked
-              ? "Your browser is refusing notifications for Nexora. Open your browser's site settings for this page, set Notifications to Allow, then reload."
+              ? "Your browser is refusing notifications for Stafhive. Open your browser's site settings for this page, set Notifications to Allow, then reload."
               : "Enable notifications to receive important attendance, leave, WFH and HR updates."}
         </p>
 

@@ -1,5 +1,5 @@
 /**
- * Nexora Assistant - launcher state.
+ * Stafhive Assistant - launcher state.
  *
  * Owns only what the always-mounted launcher needs: whether the panel is open,
  * whether the assistant may greet, and whether it belongs on this route.

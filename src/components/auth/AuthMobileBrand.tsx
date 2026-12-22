@@ -32,7 +32,7 @@ const AuthMobileBrand: React.FC = () => {
       className="relative overflow-hidden rounded-2xl border border-white/10 p-5 lg:hidden"
       style={{
         background:
-          "radial-gradient(500px circle at 12% 0%, #2b2f6e 0%, transparent 60%), radial-gradient(500px circle at 90% 110%, #0e5f57 0%, transparent 60%), linear-gradient(150deg, #0a0d1c 0%, #0b1020 60%, #071316 100%)",
+          "radial-gradient(500px circle at 12% 0%, #1d4ed8 0%, transparent 60%), linear-gradient(150deg, #0f1e5a 0%, #0c1849 60%, #0a1440 100%)",
       }}
     >
       {/* Bleeds into the card's own padding: the vignette is a backdrop for
@@ -48,11 +48,11 @@ const AuthMobileBrand: React.FC = () => {
       </motion.div>
 
       <p className="text-[9px] font-semibold uppercase tracking-[0.28em] text-white/40">
-        The HRMS System
+        HR Management System
       </p>
       <h2 className="mt-2 text-lg font-bold leading-snug tracking-tight text-white">
         One workspace for your entire{" "}
-        <span className="hrms-gradient">employee lifecycle</span>.
+        <span className="text-[#38BDF8]">employee lifecycle</span>.
       </h2>
     </motion.div>
   );

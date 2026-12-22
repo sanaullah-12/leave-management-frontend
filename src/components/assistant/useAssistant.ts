@@ -1,5 +1,5 @@
 /**
- * Nexora Assistant - conversation state.
+ * Stafhive Assistant - conversation state.
  *
  * Owns the transcript, the typing indicator and the derived context. It talks
  * to the answer engine only through the {@link AssistantProvider} interface,

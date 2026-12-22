@@ -1,7 +1,4 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { motion } from "framer-motion";
-import SectionHeader from "../components/ui/SectionHeader";
-import { sectionIllustration } from "../components/ui/illustrations";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   employeeAttendanceKey,
@@ -10,40 +7,35 @@ import {
   rosterAttendanceKey,
   saveAttendanceView,
 } from "../lib/attendanceCache";
-import DatePicker from "../components/ui/DatePicker";
-import { useThemeAccent } from "../hooks/useThemeAccent";
-import { CARD } from "../lib/surfaces";
-import { spring } from "../lib/motion";
-import { AccentEdge } from "../components/ui/CardAccents";
-import AttendanceBoard from "../components/attendance/AttendanceBoard";
-import AttendanceSummary from "../components/attendance/AttendanceSummary";
-import AttendanceOverview from "../components/attendance/AttendanceOverview";
-import DeviceSettingsPanel from "../components/attendance/DeviceSettingsPanel";
-import EmployeeTable from "../components/attendance/EmployeeTable";
 import EmployeeDrawer from "../components/attendance/EmployeeDrawer";
-import DayTable from "../components/attendance/DayTable";
 import type { DayRow } from "../components/attendance/DayTable";
 import DayDrawer from "../components/attendance/DayDrawer";
 import FullAttendanceDrawer from "../components/attendance/FullAttendanceDrawer";
 import { useMyTimeChanges } from "../hooks/useTimeChanges";
 import { useTimeChangeRequest } from "../providers/TimeChangeProvider";
-import {
-  CheckCircleIcon,
-  ArrowPathIcon,
-  XCircleIcon,
-  ArrowDownTrayIcon,
-  UserGroupIcon,
-  ClockIcon,
-  LockOpenIcon,
-  CalendarDaysIcon,
-  HomeIcon,
-} from "@heroicons/react/24/outline";
+import { ArrowPathIcon, ArrowDownTrayIcon } from "@heroicons/react/24/outline";
 import { attendanceAPI } from "../services/api";
 import AttendanceModal from "../components/AttendanceModal";
 import MobileAttendance from "../components/attendance/mobile/MobileAttendance";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import "../styles/design-system.css";
-import { statusColor } from "../lib/themeTokens";
+import { periodRange } from "../lib/attendancePeriod";
+import { EMPTY_ROSTER_TOTALS, useRosterDay } from "../hooks/useRosterDay";
+import DeviceDock from "../components/attendance/desk/DeviceDock";
+import SectionMark from "../components/attendance/desk/SectionMark";
+import MorningRibbon from "../components/attendance/desk/MorningRibbon";
+import DayLanes from "../components/attendance/desk/DayLanes";
+import RangeHeat from "../components/attendance/desk/RangeHeat";
+import PeopleDeck from "../components/attendance/desk/PeopleDeck";
+import DayLedger from "../components/attendance/desk/DayLedger";
+import RuleStudio from "../components/attendance/desk/RuleStudio";
+import { RuleCard } from "../components/attendance/desk/SelfSide";
+import { RangeBar } from "../components/attendance/desk/RangeReport";
+import {
+  minutesOf as minutesOfTime,
+  scrollToEl,
+} from "../components/attendance/desk/deskParts";
+import "../styles/attendance-desk.css";
 
 interface MachineConnection {
   ip: string;
@@ -102,14 +94,6 @@ const RANGE_PRESETS = [
   { label: "1Y", days: 365 },
 ];
 
-/**
- * The four questions the page answers, one per tab.
- *
- * "directory" and "days" are the same slot read two ways: an admin looks up
- * one of many people, an employee has only their own days to look at.
- */
-type AttendanceTab = "today" | "trends" | "directory" | "days" | "device";
-
 const AttendancePage: React.FC = () => {
   // Attendance is cached on the QueryClient rather than in this component, so
   // a fetch survives navigating away and back. See lib/attendanceCache.ts.
@@ -125,7 +109,7 @@ const AttendancePage: React.FC = () => {
   });
   const [isConnecting, setIsConnecting] = useState(false);
   const [machineStatus, setMachineStatus] = useState<MachineConnection | null>(
-    null
+    null,
   );
 
   // Remote door unlock state
@@ -143,7 +127,7 @@ const AttendancePage: React.FC = () => {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [isFetchingEmployees, setIsFetchingEmployees] = useState(false);
   const [_selectedEmployee, setSelectedEmployee] = useState<Employee | null>(
-    null
+    null,
   );
 
   const [_isFetchingAttendance, setIsFetchingAttendance] = useState(false);
@@ -161,10 +145,9 @@ const AttendancePage: React.FC = () => {
   // "whatever the admin set", which is the official answer. Choosing the other
   // one re-queries the server; it never changes the stored policy.
   const [viewPolicy, setViewPolicy] = useState<"flexible" | "strict" | null>(
-    null
+    null,
   );
 
-  const themeAccent = useThemeAccent(600);
   /**
    * Which of the two layouts is mounted.
    *
@@ -174,17 +157,6 @@ const AttendancePage: React.FC = () => {
    * synchronously on first render, so there is no flash of the wrong layout.
    */
   const isPhoneLayout = useMediaQuery("(max-width: 1023px)");
-  const [tab, setTab] = useState<AttendanceTab>("today");
-  /**
-   * Which tabs have been opened at least once.
-   *
-   * A panel is mounted the first time it is asked for and kept mounted after
-   * that, hidden rather than torn down. Mounting late keeps a chart from
-   * measuring itself inside a hidden box; keeping it mounted means a period,
-   * a filter, a page number and a fetched range all survive a trip to another
-   * tab and back.
-   */
-  const [seenTabs, setSeenTabs] = useState<AttendanceTab[]>(["today"]);
   // Organisation-wide totals for the dashboard, so it has figures before any
   // individual is chosen.
 
@@ -205,12 +177,12 @@ const AttendancePage: React.FC = () => {
         const date = new Date();
         date.setMonth(date.getMonth() - 2);
         return date.toISOString().split("T")[0];
-      })()
+      })(),
   );
   const [endDate, setEndDate] = useState(
     () =>
       loadAttendanceView(currentUser?.id)?.endDate ??
-      new Date().toISOString().split("T")[0]
+      new Date().toISOString().split("T")[0],
   );
 
   // Modal state
@@ -245,7 +217,11 @@ const AttendancePage: React.FC = () => {
 
   /** Remember which question this screen is asking, for the next visit. */
   useEffect(() => {
-    saveAttendanceView(currentUser?.id, { startDate, endDate, policy: viewPolicy });
+    saveAttendanceView(currentUser?.id, {
+      startDate,
+      endDate,
+      policy: viewPolicy,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startDate, endDate, viewPolicy]);
 
@@ -262,7 +238,9 @@ const AttendancePage: React.FC = () => {
     const ip = selectedIP === "custom" ? customIP : selectedIP;
     if (!ip) return;
 
-    const cached = queryClient.getQueryData<Employee[]>(machineEmployeesKey(ip));
+    const cached = queryClient.getQueryData<Employee[]>(
+      machineEmployeesKey(ip),
+    );
     if (cached?.length) setEmployees(cached);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedIP, customIP]);
@@ -306,11 +284,10 @@ const AttendancePage: React.FC = () => {
     }
   };
 
-
   const loadViewPolicyPreference = () => {
     try {
       const saved = localStorage.getItem(
-        `attendanceViewPolicy_${currentUser?.id}`
+        `attendanceViewPolicy_${currentUser?.id}`,
       );
       if (saved === "flexible" || saved === "strict") setViewPolicy(saved);
     } catch (err) {
@@ -395,7 +372,7 @@ const AttendancePage: React.FC = () => {
 
       if (response.data.success) {
         setSuccess(
-          `Successfully connected to biometric machine at ${ipToConnect}:4370`
+          `Successfully connected to biometric machine at ${ipToConnect}:4370`,
         );
         await loadMachineStatus(ipToConnect);
       } else {
@@ -414,9 +391,8 @@ const AttendancePage: React.FC = () => {
     const ipToDisconnect = selectedIP === "custom" ? customIP : selectedIP;
 
     try {
-      const response = await attendanceAPI.disconnectFromMachine(
-        ipToDisconnect
-      );
+      const response =
+        await attendanceAPI.disconnectFromMachine(ipToDisconnect);
 
       if (response.data.success) {
         setSuccess("Successfully disconnected from biometric machine");
@@ -447,7 +423,7 @@ const AttendancePage: React.FC = () => {
             const userIdA = parseInt(a.employeeId) || 0;
             const userIdB = parseInt(b.employeeId) || 0;
             return userIdA - userIdB;
-          }
+          },
         );
 
         setEmployees(sortedEmployees);
@@ -456,7 +432,7 @@ const AttendancePage: React.FC = () => {
         // so losing the list on every navigation was what emptied the table.
         queryClient.setQueryData(machineEmployeesKey(ip), sortedEmployees);
         setSuccess(
-          `Fetched ${response.data.count} employees from machine (sorted by UserID)`
+          `Fetched ${response.data.count} employees from machine (sorted by UserID)`,
         );
       } else {
         setError("Failed to fetch employees from machine");
@@ -488,8 +464,8 @@ const AttendancePage: React.FC = () => {
         employee.employeeId,
         startDate,
         endDate,
-        viewPolicy || undefined
-      )
+        viewPolicy || undefined,
+      ),
     );
 
     if (cached) {
@@ -514,7 +490,7 @@ const AttendancePage: React.FC = () => {
     employee: Employee,
     forceSync = false,
     range?: { startDate: string; endDate: string },
-    policyOverride?: "flexible" | "strict" | null
+    policyOverride?: "flexible" | "strict" | null,
   ) => {
     // The modal carries its own from/to pickers; when it supplies a range use
     // that, otherwise fall back to the page-level filter.
@@ -544,7 +520,7 @@ const AttendancePage: React.FC = () => {
         toDate,
         7,
         forceSync,
-        effectivePolicy || undefined
+        effectivePolicy || undefined,
       );
 
       if (response.data.success) {
@@ -556,9 +532,9 @@ const AttendancePage: React.FC = () => {
             employee.employeeId,
             fromDate,
             toDate,
-            effectivePolicy || undefined
+            effectivePolicy || undefined,
           ),
-          response.data
+          response.data,
         );
 
         // Store the response only while this is still the employee on screen,
@@ -610,22 +586,23 @@ const AttendancePage: React.FC = () => {
             policy === "strict"
               ? newSettings.strictCutoff || "09:30"
               : policy === "custom"
-              ? newSettings.cutoffTime
-              : newSettings.flexibleCutoff || "09:15",
+                ? newSettings.cutoffTime
+                : newSettings.flexibleCutoff || "09:15",
         }));
         setSuccess(
           `Late time rule saved. Attendance is now measured against ${formatCutoff(
             policy === "strict"
               ? newSettings.strictCutoff || "09:30"
               : policy === "custom"
-              ? newSettings.cutoffTime
-              : newSettings.flexibleCutoff || "09:15"
-          )}.`
+                ? newSettings.cutoffTime
+                : newSettings.flexibleCutoff || "09:15",
+          )}.`,
         );
 
         // Existing rows were labelled with the old rule, so re-read them.
         const target = modalEmployee || _selectedEmployee;
-        if (target) fetchAttendanceRecords(target, false, undefined, viewPolicy);
+        if (target)
+          fetchAttendanceRecords(target, false, undefined, viewPolicy);
       } else {
         setError("Failed to update settings");
       }
@@ -645,7 +622,6 @@ const AttendancePage: React.FC = () => {
     setModalAttendanceData(null);
     setIsLoadingModalData(false);
   };
-
 
   /**
    * Switch which office time the figures are measured against.
@@ -718,7 +694,7 @@ const AttendancePage: React.FC = () => {
             r.isLate ? r.lateDisplay || "" : "",
           ]
             .map(escape)
-            .join(",")
+            .join(","),
         )
       : rosterRows.map((row: any) =>
           [
@@ -729,7 +705,7 @@ const AttendancePage: React.FC = () => {
             row.lateDisplay || "",
           ]
             .map(escape)
-            .join(",")
+            .join(","),
         );
 
     if (!rows.length) return;
@@ -778,7 +754,7 @@ const AttendancePage: React.FC = () => {
         : "",
       subjectLabel: policy.isPreview
         ? `Comparison against ${formatCutoff(cutoffTime)} - the official rule is ${formatCutoff(
-            policy.officialCutoffTime
+            policy.officialCutoffTime,
           )}`
         : `Measured against the official ${formatCutoff(cutoffTime)} arrival time`,
     };
@@ -807,7 +783,9 @@ const AttendancePage: React.FC = () => {
   }, [isAdmin, employees, currentUser]);
 
   /** employeeId -> that person's attendance response for the active range. */
-  const [rosterAttendance, setRosterAttendance] = useState<Record<string, any>>({});
+  const [rosterAttendance, setRosterAttendance] = useState<Record<string, any>>(
+    {},
+  );
   const [rosterLoading, setRosterLoading] = useState(false);
   const [rosterProgress, setRosterProgress] = useState({ done: 0, total: 0 });
   /** The range and rule the loaded roster describes, or null before a fetch. */
@@ -856,7 +834,7 @@ const AttendancePage: React.FC = () => {
             endDate,
             7,
             false,
-            viewPolicy || undefined
+            viewPolicy || undefined,
           );
           if (res.data?.success) collected[String(emp.employeeId)] = res.data;
         } catch (err) {
@@ -888,7 +866,7 @@ const AttendancePage: React.FC = () => {
     // this page costs nothing instead of running the whole walk again.
     queryClient.setQueryData(
       rosterAttendanceKey(startDate, endDate, viewPolicy || undefined),
-      collected
+      collected,
     );
 
     // Each slice is also that one employee's own answer, so opening anyone
@@ -896,8 +874,13 @@ const AttendancePage: React.FC = () => {
     // in hand.
     for (const [code, data] of Object.entries(collected)) {
       queryClient.setQueryData(
-        employeeAttendanceKey(code, startDate, endDate, viewPolicy || undefined),
-        data
+        employeeAttendanceKey(
+          code,
+          startDate,
+          endDate,
+          viewPolicy || undefined,
+        ),
+        data,
       );
     }
   };
@@ -914,7 +897,7 @@ const AttendancePage: React.FC = () => {
     if (rosterLoading) return;
 
     const cached = queryClient.getQueryData<Record<string, any>>(
-      rosterAttendanceKey(startDate, endDate, viewPolicy || undefined)
+      rosterAttendanceKey(startDate, endDate, viewPolicy || undefined),
     );
     if (!cached || !Object.keys(cached).length) return;
 
@@ -1027,13 +1010,13 @@ const AttendancePage: React.FC = () => {
           status: !data
             ? "Absent"
             : latest
-            ? latest.isLate
-              ? "Late"
-              : "On time"
-            : "Absent",
+              ? latest.isLate
+                ? "Late"
+                : "On time"
+              : "Absent",
         };
       }),
-    [rosterTargets, rosterAttendance]
+    [rosterTargets, rosterAttendance],
   );
 
   /** Counts behind the summary cards and the breakdown panel. */
@@ -1046,23 +1029,6 @@ const AttendancePage: React.FC = () => {
     });
     return counts;
   }, [rosterRows]);
-
-  /**
-   * Approved work-from-home days across the whole roster for this range.
-   *
-   * A count of employee-DAYS, not people: the other admin cards report who is
-   * in today, but a WFH day has no punch to be "latest", so counting people
-   * would report nobody. The summary each employee's response already carries
-   * is the honest figure.
-   */
-  const rosterWfhDays = useMemo(
-    () =>
-      Object.values(rosterAttendance).reduce(
-        (sum: number, data: any) => sum + (data?.summary?.wfhDays || 0),
-        0
-      ),
-    [rosterAttendance]
-  );
 
   /**
    * The employee's own figures for the active range.
@@ -1120,54 +1086,43 @@ const AttendancePage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  /** The list slot: many people for an admin, own days for everyone else. */
-  const listTab: AttendanceTab = isAdmin ? "directory" : "days";
+  /** Where the page's chapters start, for the controls that jump to them. */
+  const boardRef = useRef<HTMLDivElement>(null);
+  const deviceRef = useRef<HTMLDivElement>(null);
 
-  const tabs: { key: AttendanceTab; label: string }[] = isAdmin
-    ? [
-        { key: "today", label: "Today" },
-        { key: "trends", label: "Reports" },
-        { key: "directory", label: "Employees" },
-        { key: "device", label: "Device" },
-      ]
-    : [
-        { key: "today", label: "Today" },
-        { key: "trends", label: "Reports" },
-        { key: "days", label: "My days" },
-      ];
+  /**
+   * Today, as the hero and the arrival chart read it. The same cache entry the
+   * roster card below fills, so the two are one request and one answer.
+   */
+  const todayRange = useMemo(() => periodRange("today"), []);
+  const today = useRosterDay(
+    todayRange.from,
+    todayRange.to,
+    todayRange.detail,
+    {
+      enabled: !isPhoneLayout,
+    },
+  );
+  const ownTodayRow = useMemo(() => {
+    if (isAdmin) return null;
+    const rows = today.data?.rows || [];
+    return (
+      rows.find(
+        (r) => String(r.employeeId) === String(currentUser?.employeeId),
+      ) ||
+      rows[0] ||
+      null
+    );
+  }, [isAdmin, today.data, currentUser?.employeeId]);
 
-  const openTab = (next: AttendanceTab) => {
-    setTab(next);
-    setSeenTabs((seen) => (seen.includes(next) ? seen : [...seen, next]));
-  };
-
-  /** A tab's panel: mounted on first open, hidden rather than unmounted after. */
-  const panel = (key: AttendanceTab, content: React.ReactNode) =>
-    seenTabs.includes(key) ? (
-      <div
-        role="tabpanel"
-        id={`attendance-panel-${key}`}
-        aria-labelledby={`attendance-tab-${key}`}
-        /* The stagger replays every time a panel is shown again: an
-           animation does not run while its element is display:none, so
-           revealing one starts it over. */
-        className={tab === key ? "space-y-6 stagger-children" : "hidden"}
-      >
-        {content}
-      </div>
-    ) : null;
+  /** The status today's roster card is narrowed to, set from the hero. */
+  const [boardFilter, setBoardFilter] = useState<string | null>(null);
 
   const handleBreakdownSelect = (label: string) => {
     const next = statusFilter === label ? null : label;
     setStatusFilter(next);
-    // A filter nobody sees applied reads as a dead click, and the list it
-    // filters is on the next tab along - so the click goes there.
-    if (next) {
-      openTab(listTab);
-      requestAnimationFrame(() =>
-        listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
-      );
-    }
+    // The list it filters sits further down the page, so the click goes there.
+    if (next) scrollToEl(listRef.current);
   };
 
   /** The employee's own response for the active range, or null. */
@@ -1187,7 +1142,7 @@ const AttendancePage: React.FC = () => {
       (myTimeChanges || [])
         .map((request) => `${request.id}:${request.status}`)
         .join("|"),
-    [myTimeChanges]
+    [myTimeChanges],
   );
   const seenTimeChangeSignature = useRef<string | null>(null);
   const reloadSelfRef = useRef(loadRosterAttendance);
@@ -1241,7 +1196,7 @@ const AttendancePage: React.FC = () => {
     const pad = (n: number) => String(n).padStart(2, "0");
     const now = new Date();
     const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(
-      now.getDate()
+      now.getDate(),
     )}`;
 
     const [sy, sm, sd] = startDate.split("-").map(Number);
@@ -1255,7 +1210,7 @@ const AttendancePage: React.FC = () => {
 
     while (cursor <= last) {
       const iso = `${cursor.getUTCFullYear()}-${pad(
-        cursor.getUTCMonth() + 1
+        cursor.getUTCMonth() + 1,
       )}-${pad(cursor.getUTCDate())}`;
       if (iso > today) break;
 
@@ -1283,12 +1238,12 @@ const AttendancePage: React.FC = () => {
             ? "Late"
             : "On time"
           : scheduled[iso] === "work_from_home"
-          ? "Work from home"
-          : scheduled[iso] === "on_leave"
-          ? "On leave"
-          : isWeekend
-          ? "Weekend"
-          : "Absent",
+            ? "Work from home"
+            : scheduled[iso] === "on_leave"
+              ? "On leave"
+              : isWeekend
+                ? "Weekend"
+                : "Absent",
         workMode: scheduled[iso] || null,
         record,
       });
@@ -1423,8 +1378,8 @@ const AttendancePage: React.FC = () => {
                is resolved back to the roster entry before it opens. */
             handleEmployeeClick(
               (employees.find(
-                (e) => String(e.employeeId) === String(employee.employeeId)
-              ) || employee) as any
+                (e) => String(e.employeeId) === String(employee.employeeId),
+              ) || employee) as any,
             )
           }
           dayRows={dayRows}
@@ -1468,637 +1423,369 @@ const AttendancePage: React.FC = () => {
   }
 
   /* ---------------------------------------------------------------
-     The desktop page, as four questions rather than one long column.
+     The desktop page: one scroll, no tabs, read as a day of time.
 
-     Scrolled end to end it was a hero banner, today's roster, a range
-     toolbar, five tiles, two charts, a row of device actions, a settings
-     panel and a paged table - so the answer to "who is late today" sat
-     nine sections away from the control that decides what late means.
-
-     The grouping is the one the phone layout already uses, so the two
-     tell the same story: Today is who is in now, Trends is how a range
-     went, Directory (an employee's own days instead) is one person, and
-     Device is the unit and the rule the rest of it is judged by.
-
-     Nothing below is recomputed or re-fetched. Every block is the one
-     the page already rendered, on the tab it belongs to.
+     The morning ribbon (who arrived when), each person's lane across
+     the hours, a range as a calendar, the roster as timecards (or an
+     employee's own days as a ledger), and for an admin the unit and the
+     rule everything is judged by. The phone keeps its tabbed screens
+     (MobileAttendance above).
      --------------------------------------------------------------- */
 
-  const todayBoard = (
-    <>
-      {/* Attendance for the chosen period, today by default. One request for
-          the whole roster, so this is the part of the page that can answer
-          "who is in" without being asked to fetch first.
+  const ip = selectedIP === "custom" ? customIP : selectedIP;
+  const cutoffShown = formatCutoff(
+    lateTimeSettings.effectiveCutoffTime || lateTimeSettings.cutoffTime,
+  );
+  const cutoffLabel = today.data?.cutoffTime || cutoffShown;
 
-          Changing the period here also moves the range the sections below
-          report on, so the page never holds two different windows at once. */}
-      <AttendanceBoard
-        role={currentUser?.role}
-        onRangeChange={(next) => {
-          setStartDate(next.from);
-          setEndDate(next.to);
+  /** A row from today's roster, resolved to the device record behind it. */
+  const openTodayRow = (row: {
+    employeeId: string;
+    name: string;
+    department: string | null;
+  }) =>
+    handleEmployeeClick(
+      (employees.find(
+        (e) => String(e.employeeId) === String(row.employeeId),
+      ) || {
+        employeeId: row.employeeId,
+        machineId: row.employeeId,
+        name: row.name,
+        department: row.department || "",
+      }) as any,
+    );
+
+  /** Every punch of the range, as minutes after midnight. */
+  const rangeArrivals: number[] = Object.values(rosterAttendance).flatMap(
+    (data: any) =>
+      (data?.records || [])
+        .map((r: any) => minutesOfTime(r.timeDisplay || r.time))
+        .filter((m: number | null): m is number => m !== null),
+  );
+
+  /** The range as calendar tiles. */
+  const heatDays = (() => {
+    if (!isAdmin) {
+      return dayRows
+        .filter((d) => d.status !== "Weekend")
+        .map((d) => ({
+          date: d.date,
+          level: d.status === "Absent" ? 0 : 1,
+          status: d.status,
+          note: d.arrival ? `in at ${d.arrival}` : undefined,
+        }));
+    }
+    const roster = rosterTargets.length || 1;
+    const byDate: Record<
+      string,
+      { present: number; late: number; away: number; remote: number }
+    > = {};
+    const slot = (date: string) =>
+      (byDate[date] ||= { present: 0, late: 0, away: 0, remote: 0 });
+    Object.values(rosterAttendance).forEach((data: any) => {
+      (data?.records || []).forEach((r: any) => {
+        const b = slot(r.date);
+        b.present += 1;
+        if (r.isLate) b.late += 1;
+      });
+      Object.entries(data?.workModes || {}).forEach(([date, mode]) => {
+        const b = slot(date);
+        if (mode === "on_leave") b.away += 1;
+        if (mode === "work_from_home") b.remote += 1;
+      });
+    });
+    return Object.entries(byDate).map(([date, b]) => {
+      const expected = Math.max(1, roster - b.away);
+      return {
+        date,
+        level: Math.min(1, (b.present + b.remote) / expected),
+        present: b.present,
+        late: b.late,
+        absent: Math.max(0, expected - b.present - b.remote),
+      };
+    });
+  })();
+
+  const rangeRate = (() => {
+    if (!isAdmin)
+      return selfSummary && selfSummary.workingDays
+        ? Math.round((selfSummary.attendedDays / selfSummary.workingDays) * 100)
+        : null;
+    if (!heatDays.length) return null;
+    const avg = heatDays.reduce((sum, d) => sum + d.level, 0) / heatDays.length;
+    return Math.round(avg * 100);
+  })();
+
+  const split = isAdmin
+    ? [
+        { label: "On time", count: statusCounts.onTime, ink: "var(--success)" },
+        { label: "Late", count: statusCounts.late, ink: "var(--warning)" },
+        { label: "Absent", count: statusCounts.absent, ink: "var(--danger)" },
+      ]
+    : [
+        {
+          label: "On time",
+          count: selfSummary?.onTimeDays ?? 0,
+          ink: "var(--success)",
+        },
+        {
+          label: "Late",
+          count: selfSummary?.lateDays ?? 0,
+          ink: "var(--warning)",
+        },
+        {
+          label: "Work from home",
+          count: selfSummary?.wfhDays ?? 0,
+          ink: "var(--tone-remote)",
+        },
+        {
+          label: "On leave",
+          count: selfSummary?.onLeaveDays ?? 0,
+          ink: "var(--tone-leave)",
+        },
+        {
+          label: "Absent",
+          count: selfSummary?.absentDays ?? 0,
+          ink: "var(--danger)",
+        },
+      ];
+
+  const pillBtn =
+    "deck-focus inline-flex h-10 items-center gap-2 rounded-full bg-[var(--deck-card)] px-4 text-[13px] font-semibold text-gray-700 shadow-[var(--deck-shadow)] ring-1 ring-inset ring-[var(--deck-edge)] transition-transform hover:-translate-y-0.5 disabled:opacity-50 dark:text-gray-200";
+
+  const rangeSection = (index: string) => (
+    <>
+      <SectionMark
+        index={index}
+        title="Range report"
+        caption={
+          isAdmin
+            ? "How full the office was, day by day, over the range you pick"
+            : "Every working day of the range you pick, at a glance"
+        }
+      />
+      <RangeBar
+        rangeLabel={dayRangeLabel}
+        startDate={startDate}
+        endDate={endDate}
+        onStart={(next) => {
+          setStartDate(next);
           setActiveRangeDays(null);
         }}
+        onEnd={(next) => {
+          setEndDate(next);
+          setActiveRangeDays(null);
+        }}
+        presets={RANGE_PRESETS}
+        activePreset={activeRangeDays}
+        onPreset={applyRangePreset}
+        onFetch={loadRosterAttendance}
+        canFetch={rosterTargets.length > 0}
+        loading={rosterLoading}
+        progress={rosterProgress}
+        fetched={!!rosterFetchedFor}
+        stale={rosterStale}
       />
-    </>
-  );
-
-  const rangeToolbar = (
-    <>
-      {/* Range toolbar.
-          One column on a phone. Laid out as a wrapping row it produced a
-          150px date field, the word "to", another 150px field and a Fetch
-          button competing for 288px, so the second date ran off the edge -
-          and the two controls that have to be read together ended up on
-          different lines. Stacked, each control gets the full width and the
-          order reads as the sentence it is: which days, then load them. */}
-      <div
-        className={`relative flex flex-col items-stretch gap-3 overflow-hidden ${CARD} px-5 py-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between`}
-      >
-        <AccentEdge color={themeAccent} />
-        {/* Named so the two windows on this page cannot be mistaken for each
-            other: the section above answers a period, this one drives the
-            device roster, the trend chart and the per-employee detail. */}
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-            Roster and trends
-          </p>
-          <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
-            Pick a custom range, then fetch to load it
-          </p>
-        </div>
-        <div className="flex flex-col items-stretch gap-2 lg:flex-row lg:flex-wrap lg:items-center">
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 lg:flex">
-            <div className="min-w-0 lg:w-[150px]">
-              <DatePicker
-                value={startDate}
-                max={endDate}
-                onChange={(next) => {
-                  if (!next) return;
-                  setStartDate(next);
-                  // Typing a date by hand means the preset chips no longer
-                  // describe what is on screen.
-                  setActiveRangeDays(null);
-                }}
-                placeholder="Start date"
-              />
-            </div>
-            <span className="text-sm text-gray-400">to</span>
-            <div className="min-w-0 lg:w-[150px]">
-              <DatePicker
-                value={endDate}
-                min={startDate}
-                onChange={(next) => {
-                  if (!next) return;
-                  setEndDate(next);
-                  setActiveRangeDays(null);
-                }}
-                placeholder="End date"
-              />
-            </div>
-          </div>
-
-          <div className="flex gap-1 rounded-full bg-gray-100 p-1 dark:bg-gray-700/50">
-            {RANGE_PRESETS.map((preset) => (
-              <button
-                key={preset.label}
-                type="button"
-                onClick={() => applyRangePreset(preset.days)}
-                className={`min-h-[36px] flex-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors lg:min-h-0 lg:flex-none ${
-                  activeRangeDays === preset.days
-                    ? "bg-white text-gray-900 shadow-sm dark:bg-gray-800 dark:text-gray-100"
-                    : "text-gray-600 hover:text-gray-900 dark:text-gray-300"
-                }`}
-              >
-                {preset.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Which office time this view is measured against.
-              Employees only: the admin's official rule lives in Device and
-              settings, and a second control beside it would read as a rival
-              setting rather than a comparison. */}
-          {!isAdmin && (
-            <div className="flex gap-1 rounded-full bg-gray-100 p-1 dark:bg-gray-700/50">
-              {[
-                { key: null as null, label: "Official" },
-                {
-                  key: "flexible" as const,
-                  label: formatCutoff(lateTimeSettings.flexibleCutoff || "09:15"),
-                },
-                {
-                  key: "strict" as const,
-                  label: formatCutoff(lateTimeSettings.strictCutoff || "09:30"),
-                },
-              ].map((option) => (
-                <button
-                  key={option.label}
-                  type="button"
-                  onClick={() => applyViewPolicy(option.key)}
-                  title={
-                    option.key
-                      ? `Measure your record against ${option.label}`
-                      : "Use the arrival time your administrator set"
-                  }
-                  className={`min-h-[36px] flex-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors lg:min-h-0 lg:flex-none ${
-                    viewPolicy === option.key
-                      ? "bg-white text-gray-900 shadow-sm dark:bg-gray-800 dark:text-gray-100"
-                      : "text-gray-600 hover:text-gray-900 dark:text-gray-300"
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={loadRosterAttendance}
-            disabled={rosterLoading || !rosterTargets.length}
-            title={
-              rosterTargets.length
-                ? "Load attendance for the selected range"
-                : "Connect to the device to load the roster first"
-            }
-            className="flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-blue-600 px-3.5 py-2 text-sm font-medium text-white transition-[background-color,transform] hover:bg-blue-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-0 lg:justify-start"
-          >
-            <ArrowPathIcon
-              className={`h-4 w-4 ${rosterLoading ? "animate-spin" : ""}`}
-            />
-            {rosterLoading
-              ? `Fetching ${rosterProgress.done} of ${rosterProgress.total}`
-              : rosterFetchedFor
-              ? "Fetch again"
-              : "Fetch attendance"}
-          </button>
-
-          {rosterStale && !rosterLoading && (
-            <span className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
-              Range changed - fetch to update
-            </span>
-          )}
-        </div>
-      </div>
-    </>
-  );
-
-  const doorFeedback = (
-    <>
-      {/* Door feedback. The button that triggers it is in the toolbar below. */}
-      {(!currentUser || currentUser.role === "admin") &&
-        (isUnlockingDoor || doorMessage) && (
-          <div
-            className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm ${
-              isUnlockingDoor
-                ? "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300"
-                : doorMessage?.type === "success"
-                ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400"
-                : "bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400"
-            }`}
-          >
-            {isUnlockingDoor ? (
-              <>
-                <ArrowPathIcon className="h-4 w-4 animate-spin" />
-                <span>
-                  Unlocking the door
-                  {doorCountdown > 0 ? ` - ${doorCountdown}s remaining` : "..."}
-                </span>
-              </>
-            ) : doorMessage?.type === "success" ? (
-              <>
-                <CheckCircleIcon className="h-4 w-4" />
-                <span>{doorMessage.text}</span>
-              </>
-            ) : (
-              <>
-                <XCircleIcon className="h-4 w-4" />
-                <span>{doorMessage?.text}</span>
-              </>
-            )}
-          </div>
-        )}
-    </>
-  );
-
-  const summaryTiles = (
-    <>
-      {/* Summary. Two different questions: an admin asks who is in today,
-          an employee asks how their own range went. */}
-      <AttendanceSummary
-        loading={rosterLoading && !Object.keys(rosterAttendance).length}
-        items={
-          isAdmin
-            ? [
-                {
-                  label: "Employees",
-                  icon: <UserGroupIcon className="h-7 w-7" />,
-                  value: rosterTargets.length || null,
-                  caption: `Enrolled on ${
-                    selectedIP === "custom" ? customIP : selectedIP
-                  }`,
-                },
-                {
-                  label: "On time",
-                  icon: <CheckCircleIcon className="h-7 w-7" />,
-                  value: rosterFetchedFor ? statusCounts.onTime : null,
-                  accent: themeAccent,
-                  caption: !rosterFetchedFor
-                    ? "Not fetched yet"
-                    : rosterTargets.length
-                    ? `${Math.round(
-                        (statusCounts.onTime / rosterTargets.length) * 100
-                      )}% of workforce`
-                    : undefined,
-                },
-                {
-                  label: "Late",
-                  icon: <ClockIcon className="h-7 w-7" />,
-                  value: rosterFetchedFor ? statusCounts.late : null,
-                  accent: statusColor("warning"),
-                  caption: !rosterFetchedFor
-                    ? "Not fetched yet"
-                    : rosterTargets.length
-                    ? `${Math.round(
-                        (statusCounts.late / rosterTargets.length) * 100
-                      )}% of workforce`
-                    : undefined,
-                },
-                {
-                  label: "Absent",
-                  icon: <XCircleIcon className="h-7 w-7" />,
-                  value: rosterFetchedFor ? statusCounts.absent : null,
-                  accent: statusColor("danger"),
-                  caption: !rosterFetchedFor
-                    ? "Not fetched yet"
-                    : rosterTargets.length
-                    ? `${Math.round(
-                        (statusCounts.absent / rosterTargets.length) * 100
-                      )}% of workforce`
-                    : undefined,
-                },
-                {
-                  label: "Work from home",
-                  icon: <HomeIcon className="h-7 w-7" />,
-                  value: rosterFetchedFor ? rosterWfhDays : null,
-                  accent: statusColor("remote"),
-                  caption: !rosterFetchedFor
-                    ? "Not fetched yet"
-                    : "Approved days in this range",
-                },
-              ]
-            : [
-                {
-                  label: "Attendance days",
-                  icon: <CalendarDaysIcon className="h-7 w-7" />,
-                  value: selfSummary ? selfSummary.attendedDays : null,
-                  accent: themeAccent,
-                  caption: selfSummary
-                    ? `of ${selfSummary.workingDays} working days in this range`
-                    : "Not fetched yet",
-                },
-                {
-                  label: "On time",
-                  icon: <CheckCircleIcon className="h-7 w-7" />,
-                  value: selfSummary ? selfSummary.onTimeDays : null,
-                  accent: themeAccent,
-                  caption: selfSummary
-                    ? `Arrived by ${formatCutoff(
-                        lateTimeSettings.effectiveCutoffTime ||
-                          lateTimeSettings.cutoffTime
-                      )}`
-                    : "Not fetched yet",
-                },
-                {
-                  label: "Late",
-                  icon: <ClockIcon className="h-7 w-7" />,
-                  value: selfSummary ? selfSummary.lateDays : null,
-                  accent: statusColor("warning"),
-                  caption: selfSummary
-                    ? `Arrived after ${formatCutoff(
-                        lateTimeSettings.effectiveCutoffTime ||
-                          lateTimeSettings.cutoffTime
-                      )}`
-                    : "Not fetched yet",
-                },
-                {
-                  label: "Absent",
-                  icon: <XCircleIcon className="h-7 w-7" />,
-                  value: selfSummary ? selfSummary.absentDays : null,
-                  accent: statusColor("danger"),
-                  caption: selfSummary
-                    ? "Working days with no punch"
-                    : "Not fetched yet",
-                },
-                {
-                  label: "Work from home",
-                  icon: <HomeIcon className="h-7 w-7" />,
-                  value: selfSummary ? selfSummary.wfhDays : null,
-                  accent: statusColor("remote"),
-                  caption: selfSummary
-                    ? "Approved days worked remotely"
-                    : "Not fetched yet",
-                },
-              ]
+      <RangeHeat
+        isAdmin={isAdmin}
+        from={startDate}
+        to={endDate}
+        days={heatDays}
+        split={split}
+        splitTotal={
+          isAdmin ? rosterTargets.length : (selfSummary?.workingDays ?? 0)
         }
-      />
-    </>
-  );
-
-  const trendOverview = (
-    <>
-      {/* Overview: trend beside the current split */}
-      <AttendanceOverview
+        rate={rangeRate}
+        arrivals={rangeArrivals}
+        cutoffMin={minutesOfTime(cutoffShown)}
+        loading={rosterLoading && !Object.keys(rosterAttendance).length}
+        fetched={!!rosterFetchedFor || Object.keys(rosterAttendance).length > 0}
         selected={statusFilter}
         onSelect={handleBreakdownSelect}
-        // One person's days per day is a row of bars of height one; the same
-        // range as a donut is the reading that means something.
-        chart={isAdmin ? "bars" : "pie"}
-        centerValue={
-          !isAdmin && selfSummary && selfSummary.workingDays
-            ? `${Math.round(
-                (selfSummary.attendedDays / selfSummary.workingDays) * 100
-              )}%`
-            : undefined
-        }
-        centerLabel={!isAdmin && selfSummary ? "Attended" : undefined}
-        loading={rosterLoading && !dayBars.length}
-        emptyMessage={
-          rosterFetchedFor ? undefined : "Press Fetch attendance to load"
-        }
-        days={dayBars}
-        chartCaption={
-          rosterFetchedFor
-            ? isAdmin
-              ? `On-time and late arrivals per day, measured against ${formatCutoff(
-                  lateTimeSettings.effectiveCutoffTime ||
-                    lateTimeSettings.cutoffTime
-                )}`
-              : `How each of your working days was worked, measured against ${formatCutoff(
-                  lateTimeSettings.effectiveCutoffTime ||
-                    lateTimeSettings.cutoffTime
-                )}`
-            : isAdmin
-            ? "Press Fetch attendance to load the workforce"
-            : "Press Fetch attendance to load your record"
-        }
-        breakdownCaption={
+        onOpenDay={
           isAdmin
-            ? "Share of the enrolled workforce"
-            : "Share of your working days in this range"
+            ? undefined
+            : (date) => {
+                const row = dayRows.find((d) => d.date === date);
+                if (row) setSelectedDay(row);
+              }
         }
-        breakdownTotal={
-          isAdmin ? rosterTargets.length : selfSummary?.workingDays ?? 0
-        }
-        breakdown={
-          isAdmin
-            ? [
-                {
-                  label: "On time",
-                  count: statusCounts.onTime,
-                  tone: themeAccent,
-                },
-                { label: "Late", count: statusCounts.late, tone: statusColor("warning") },
-                {
-                  label: "Absent",
-                  count: statusCounts.absent,
-                  tone: statusColor("danger"),
-                },
-              ]
-            : [
-                {
-                  label: "On time",
-                  count: selfSummary?.onTimeDays ?? 0,
-                  tone: themeAccent,
-                },
-                {
-                  label: "Late",
-                  count: selfSummary?.lateDays ?? 0,
-                  tone: statusColor("warning"),
-                },
-                {
-                  label: "Work from home",
-                  count: selfSummary?.wfhDays ?? 0,
-                  tone: statusColor("remote"),
-                },
-                {
-                  label: "Absent",
-                  count: selfSummary?.absentDays ?? 0,
-                  tone: statusColor("danger"),
-                },
-              ]
-        }
-      />
-    </>
-  );
-
-  const rosterList = (
-    <>
-      {/* The roster for an admin; an employee's own days for everyone else.
-          Both are what the breakdown panel filters. */}
-      <div ref={listRef} className="scroll-mt-4">
-        {isAdmin ? (
-          <EmployeeTable
-            rows={rosterRows as any}
-            loading={isFetchingEmployees || rosterLoading}
-            onSelect={(emp) => handleEmployeeClick(emp as any)}
-            statusFilter={statusFilter ?? "All"}
-            onStatusFilterChange={(next) =>
-              setStatusFilter(next === "All" ? null : next)
-            }
-          />
-        ) : (
-          <DayTable
-            rows={dayRows}
-            loading={rosterLoading}
-            onSelect={setSelectedDay}
-            statusFilter={statusFilter}
-            onClearFilter={() => setStatusFilter(null)}
-            onViewFull={
-              dayRows.length ? () => setShowFullAttendance(true) : undefined
-            }
-            onRequestTimeChange={openTimeChange}
-          />
-        )}
-      </div>
-    </>
-  );
-
-  /** Re-reads the roster from the unit. Offered wherever that roster is. */
-  const refreshRosterButton = (
-    <button
-      type="button"
-      onClick={() =>
-        fetchEmployees(selectedIP === "custom" ? customIP : selectedIP)
-      }
-      disabled={isFetchingEmployees}
-      className="flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 sm:min-h-0 sm:justify-start"
-    >
-      <ArrowPathIcon
-        className={`h-4 w-4 ${isFetchingEmployees ? "animate-spin" : ""}`}
-      />
-      Refresh
-    </button>
-  );
-
-  /** What the list in front of you can be done with. */
-  const listActions = (
-    <section
-      aria-label="List actions"
-      className="flex flex-wrap items-center justify-end gap-2"
-    >
-      {isAdmin && refreshRosterButton}
-      <button
-        type="button"
-        onClick={exportRoster}
-        disabled={!rosterRows.length}
-        className="flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 sm:min-h-0 sm:justify-start"
-      >
-        <ArrowDownTrayIcon className="h-4 w-4" />
-        Export
-      </button>
-    </section>
-  );
-
-  /** What the unit itself can be told to do, shown inside its own card. */
-  const deviceActions = (
-    <>
-      <button
-        type="button"
-        onClick={handleUnlockDoor}
-        disabled={isUnlockingDoor}
-        className="flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 sm:min-h-0 sm:justify-start"
-      >
-        <LockOpenIcon className="h-4 w-4" />
-        Unlock door
-      </button>
-      {refreshRosterButton}
-    </>
-  );
-
-  const deviceSettings = (
-    <>
-      <DeviceSettingsPanel
-        open={isAdmin}
-        actions={deviceActions}
-        ip={selectedIP === "custom" ? customIP : selectedIP}
-        onIpChange={(next) => {
-          setSelectedIP("custom");
-          setCustomIP(next);
-        }}
-        connected={machineStatus?.status === "connected"}
-        connecting={isConnecting}
-        onConnect={handleConnect}
-        onDisconnect={handleDisconnect}
-        statusText={error || success || undefined}
-        settings={lateTimeSettings}
-        onSettingsChange={setLateTimeSettings}
-        onSaveSettings={() => updateLateTimeSettings(lateTimeSettings)}
-        canEditSettings={!currentUser || currentUser.role === "admin"}
-        formatCutoff={formatCutoff}
       />
     </>
   );
 
   return (
-    <div className="attendance-dashboard space-y-6 stagger-children">
-      {/* Page header. The section's identity only - the date range that
-          drives every figure below is a control, so it stays in the toolbar
-          under the banner where it sits next to what it filters. */}
-      <SectionHeader
-        variant="attendance"
-        eyebrow="Presence"
-        title="Attendance"
-        description="Punch records, hours worked and lateness across the range you pick below."
-        badge={
-          <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white ring-1 ring-inset ring-white/25">
-            {new Date(endDate + "T00:00:00").toLocaleDateString(undefined, {
-              weekday: "long",
-              month: "long",
-              day: "numeric",
-              year: "numeric",
-            })}
-          </span>
-        }
-        illustration={sectionIllustration("attendance")}
+    <div className="att-desk space-y-7 pb-12">
+      <MorningRibbon
+        name={currentUser?.name || "there"}
+        picture={currentUser?.profilePicture}
+        isAdmin={isAdmin}
+        totals={today.data?.totals || EMPTY_ROSTER_TOTALS}
+        rows={today.data?.rows || []}
+        ownRow={ownTodayRow}
+        history={dayRows}
+        cutoff={cutoffLabel}
+        loading={today.loading}
+        refreshing={today.refreshing}
+        onRefresh={today.refresh}
+        fetchedAt={today.fetchedAt}
+        activeStatus={boardFilter}
+        onStatus={(next) => {
+          setBoardFilter(next);
+          if (next) scrollToEl(boardRef.current);
+        }}
+        onOpenRow={openTodayRow}
+        onOpenDay={setSelectedDay}
       />
-      {/* One strip, the same segmented control the leave queue and the phone
-          layout use, so picking a view is the same gesture everywhere. */}
-      <div
-        role="tablist"
-        aria-label="Attendance views"
-        className="inline-flex flex-wrap gap-1 rounded-full border border-gray-200/60 bg-gray-100 p-1 dark:border-gray-700/60 dark:bg-gray-800/80"
-      >
-        {tabs.map((item) => {
-          const on = tab === item.key;
-          return (
-            <button
-              key={item.key}
-              type="button"
-              role="tab"
-              id={`attendance-tab-${item.key}`}
-              aria-selected={on}
-              aria-controls={`attendance-panel-${item.key}`}
-              onClick={() => openTab(item.key)}
-              className={`relative rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-                on
-                  ? "text-blue-600 dark:text-blue-400"
-                  : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100"
-              }`}
-            >
-              {on && (
-                <motion.span
-                  layoutId="attendance-view-pill"
-                  transition={spring}
-                  aria-hidden="true"
-                  className="absolute inset-0 rounded-full bg-white shadow-sm dark:bg-gray-700"
-                />
-              )}
-              <span className="relative z-10">{item.label}</span>
-            </button>
-          );
-        })}
-      </div>
 
-      {/* Who is in, right now. */}
-      {panel("today", todayBoard)}
-
-      {/* How the range went: the figures, then the shape of them. */}
-      {panel(
-        "trends",
+      {isAdmin ? (
         <>
-          {rangeToolbar}
-          {summaryTiles}
-          {trendOverview}
+          <SectionMark
+            ref={boardRef}
+            index="01"
+            title="Today, hour by hour"
+            caption="Everyone on the device, from first punch to last"
+          />
+          <DayLanes
+            rows={today.data?.rows || []}
+            cutoff={cutoffLabel}
+            loading={today.loading}
+            filter={boardFilter}
+            onFilter={setBoardFilter}
+            onOpen={openTodayRow}
+          />
+
+          {rangeSection("02")}
+
+          <SectionMark
+            ref={listRef}
+            index="03"
+            title="Employees"
+            caption="Each card is one person over the loaded range"
+            action={
+              <>
+                <button
+                  type="button"
+                  onClick={() => fetchEmployees(ip)}
+                  disabled={isFetchingEmployees}
+                  className={pillBtn}
+                >
+                  <ArrowPathIcon
+                    className={`h-4 w-4 ${isFetchingEmployees ? "animate-spin" : ""}`}
+                  />
+                  Refresh
+                </button>
+                <button
+                  type="button"
+                  onClick={exportRoster}
+                  disabled={!rosterRows.length}
+                  className={pillBtn}
+                >
+                  <ArrowDownTrayIcon className="h-4 w-4" />
+                  Export
+                </button>
+              </>
+            }
+          />
+          <PeopleDeck
+            rows={rosterRows as any}
+            attendance={rosterAttendance}
+            endDate={endDate}
+            fetched={!!rosterFetchedFor}
+            loading={isFetchingEmployees || rosterLoading}
+            statusFilter={statusFilter}
+            onStatusFilter={setStatusFilter}
+            onOpen={(emp) => handleEmployeeClick(emp)}
+          />
+
+          <SectionMark
+            ref={deviceRef}
+            index="04"
+            title="Device and arrival rule"
+            caption="The unit punches are read from, and the time that decides late"
+          />
+          <div className="grid items-start gap-6 xl:grid-cols-[380px_minmax(0,1fr)]">
+            <DeviceDock
+              ip={ip}
+              onIpChange={(next) => {
+                setSelectedIP("custom");
+                setCustomIP(next);
+              }}
+              connected={machineStatus?.status === "connected"}
+              connecting={isConnecting}
+              onConnect={handleConnect}
+              onDisconnect={handleDisconnect}
+              enrolled={rosterTargets.length}
+              onRefresh={() => fetchEmployees(ip)}
+              refreshing={isFetchingEmployees}
+              onUnlock={handleUnlockDoor}
+              unlocking={isUnlockingDoor}
+              countdown={doorCountdown}
+              doorMessage={doorMessage}
+              statusText={error || success || undefined}
+              statusError={!!error}
+            />
+            <RuleStudio
+              settings={lateTimeSettings}
+              onChange={setLateTimeSettings}
+              onSave={() => updateLateTimeSettings(lateTimeSettings)}
+              canEdit={!currentUser || currentUser.role === "admin"}
+            />
+          </div>
+        </>
+      ) : (
+        <>
+          {rangeSection("01")}
+
+          <SectionMark
+            ref={listRef}
+            index="02"
+            title="My days"
+            caption="A week to a block. Open a day to see it in full"
+          />
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+            <DayLedger
+              rows={dayRows}
+              loading={rosterLoading}
+              cutoff={cutoffShown}
+              statusFilter={statusFilter}
+              onClearFilter={() => setStatusFilter(null)}
+              onSelect={setSelectedDay}
+              onRequestTimeChange={openTimeChange}
+              onViewFull={
+                dayRows.length ? () => setShowFullAttendance(true) : undefined
+              }
+            />
+            <div className="xl:sticky xl:top-24">
+              <RuleCard
+                value={viewPolicy}
+                onChange={applyViewPolicy}
+                options={[
+                  {
+                    key: null,
+                    label: "Official rule",
+                    note: "The arrival time your administrator set",
+                  },
+                  {
+                    key: "flexible",
+                    label: formatCutoff(
+                      lateTimeSettings.flexibleCutoff || "09:15",
+                    ),
+                    note: "Flexible arrival, with a grace period",
+                  },
+                  {
+                    key: "strict",
+                    label: formatCutoff(
+                      lateTimeSettings.strictCutoff || "09:30",
+                    ),
+                    note: "Strict deadline for everybody",
+                  },
+                ]}
+              />
+            </div>
+          </div>
         </>
       )}
-
-      {/* One person - the roster for an admin, their own days for everyone
-          else. Both are what the breakdown on Trends filters. */}
-      {panel(
-        listTab,
-        <>
-          {rangeToolbar}
-          {listActions}
-          {rosterList}
-        </>
-      )}
-
-      {/* The unit, and the arrival rule the rest of the page is judged by. */}
-      {isAdmin &&
-        panel(
-          "device",
-          <>
-            {doorFeedback}
-            {deviceSettings}
-          </>
-        )}
-
-      {/* Late hours live on their own page now (/attendance/late-time), which
-          is where every late total, daily late record and roster ranking is
-          read. This page keeps the per-day late status on each punch, because
-          that is attendance data rather than a late-hours report. */}
 
       {overlays}
     </div>
