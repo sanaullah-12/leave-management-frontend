@@ -1083,7 +1083,15 @@ const LeaveBoard: React.FC<Props> = ({
       />
 
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)_minmax(380px,430px)] items-start gap-6">
-        <div role="listbox" aria-label="Leave requests" onKeyDown={onListKey}>
+        {/* The list and the detail panel each scroll on their own, in the
+            space below the filter dock, so a long list never pushes the
+            selected leave out of view and a long leave is never cut off. */}
+        <div
+          role="listbox"
+          aria-label="Leave requests"
+          onKeyDown={onListKey}
+          className="sticky top-[148px] -mx-2 max-h-[calc(100dvh-172px)] overflow-y-auto px-2 pb-4 pt-1 [scrollbar-gutter:stable] [scrollbar-width:thin]"
+        >
           {order.length ? (
             <LayoutGroup id="tickets">
               <AnimatePresence initial={false} mode="popLayout">
@@ -1176,7 +1184,7 @@ const LeaveBoard: React.FC<Props> = ({
           )}
         </div>
 
-        <aside className="sticky top-[148px] min-h-[460px] overflow-hidden rounded-[28px] border border-[var(--deck-edge)] bg-[var(--deck-card)] p-6 shadow-[var(--deck-shadow)]">
+        <aside className="sticky top-[148px] max-h-[calc(100dvh-172px)] min-h-[min(460px,calc(100dvh-172px))] overflow-y-auto overflow-x-hidden rounded-[28px] border border-[var(--deck-edge)] bg-[var(--deck-card)] p-6 shadow-[var(--deck-shadow)]">
           <AnimatePresence mode="wait">
             {selected ? (
               <motion.div
