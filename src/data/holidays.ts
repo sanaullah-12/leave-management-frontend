@@ -58,6 +58,8 @@ const SPECIFIC: Record<string, Holiday> = {
   "2026-06-25": { name: "Ashura (10th Muharram)", type: "public" },
   // Eid Milad-un-Nabi (12 Rabi-ul-Awwal 1448) - 25 Aug
   "2026-08-25": { name: "Eid Milad-un-Nabi", type: "public" },
+  // Company day off.
+  "2026-11-27": { name: "Office holiday", type: "public" },
 
   // ---- 2027 (estimated - confirm nearer the date) ----
   "2027-03-10": { name: "Eid-ul-Fitr", type: "public" },
