@@ -691,7 +691,7 @@ const MobileEmployeeDetail: React.FC<MobileEmployeeDetailProps> = ({
                   {[0, 1, 2].map((i) => (
                     <div
                       key={i}
-                      className={`h-20 animate-pulse rounded-[10px] bg-black/[0.05] dark:bg-white/[0.06] ${
+                      className={`h-20 skeleton rounded-[10px] ${
                         i === 0 ? "col-span-2" : ""
                       }`}
                     />
@@ -737,7 +737,7 @@ const MobileEmployeeDetail: React.FC<MobileEmployeeDetailProps> = ({
                   {[0, 1, 2].map((i) => (
                     <div
                       key={i}
-                      className="h-10 animate-pulse rounded-lg bg-black/[0.05] dark:bg-white/[0.06]"
+                      className="h-10 skeleton rounded-lg"
                     />
                   ))}
                 </div>

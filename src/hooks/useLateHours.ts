@@ -126,7 +126,15 @@ export function useLateHoursOverview({
       | (LateSummary & { employeesLate: number; employeesConsidered: number })
       | null,
     employees: (data?.employees || []) as Array<
-      LateSummary & { employeeId: string; name: string | null; department: string | null }
+      LateSummary & {
+        employeeId: string;
+        name: string | null;
+        department: string | null;
+        /** Judged days late in a row, up to the latest punch. */
+        lateStreak?: number;
+        streakFrom?: string | null;
+        streakTo?: string | null;
+      }
     >,
     recentLateEntries: (data?.recentLateEntries || []) as Array<
       LateEntry & { employeeId: string; name: string | null }

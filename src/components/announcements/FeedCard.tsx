@@ -19,7 +19,6 @@ import {
   CardHead,
   EmptyNote,
   Face,
-  Shimmer,
 } from "../dashboard/deck/primitives";
 import Reactions from "./Reactions";
 import {
@@ -33,6 +32,7 @@ import {
   wasEdited,
   type Announcement,
 } from "./meta";
+import { AnnouncementRowsSkeleton } from "../skeletons/rows";
 
 /**
  * Every post on the board, in the dashboard's row style: a calendar leaf for
@@ -383,11 +383,7 @@ const FeedCard: React.FC<Props> = ({
 
       <div className="mt-4">
         {loading ? (
-          <div className="space-y-2.5">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <Shimmer key={i} className="h-[68px] !rounded-2xl" />
-            ))}
-          </div>
+          <AnnouncementRowsSkeleton />
         ) : items.length === 0 ? (
           <EmptyNote
             icon={MegaphoneIcon}

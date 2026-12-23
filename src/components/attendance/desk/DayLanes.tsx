@@ -10,6 +10,7 @@ import { DECK_EASE } from "../../dashboard/deck/motionKit";
 import type { RosterDayRow } from "../RosterTables";
 import { toneOf } from "../rosterTone";
 import { clockLabel, minutesAt, minutesOf, useNow } from "./deskParts";
+import { LanesSkeleton } from "../../skeletons/rows";
 
 /**
  * Today as lanes: one per person, across the working hours. A bar runs from
@@ -199,14 +200,7 @@ const DayLanes: React.FC<Props> = ({
         </div>
 
         {loading ? (
-          <div className="space-y-3 py-4">
-            {Array.from({ length: 6 }, (_, i) => (
-              <span
-                key={i}
-                className="deck-shimmer block h-10 rounded-2xl bg-[var(--deck-well)]"
-              />
-            ))}
-          </div>
+          <LanesSkeleton />
         ) : !lanes.length ? (
           <p className="py-14 text-center text-[13.5px] font-medium text-gray-400">
             {rows.length

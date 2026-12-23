@@ -34,7 +34,7 @@ import ThemeToggle from "./ThemeToggle";
 import ThemeVariantMenu from "./ThemeVariantMenu";
 import GetAppButton from "./pwa/GetAppButton";
 import BrandedLoader from "./BrandedLoader";
-import { RouteFallback } from "./Skeletons";
+import { RouteFallback } from "./skeletons/pages";
 import AppLogo from "./AppLogo";
 import GlobalSearch, { type SearchEntry } from "./header/GlobalSearch";
 import ThemeModal from "./ThemeModal";

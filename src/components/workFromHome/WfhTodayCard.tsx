@@ -168,7 +168,7 @@ const WfhTodayCard: React.FC = () => {
     return (
       <div className={`relative overflow-hidden ${CARD} p-5 sm:p-6`}>
         <AccentEdge color={accent} />
-        <div className="h-24 animate-pulse rounded-xl bg-gray-100 dark:bg-gray-700" />
+        <div className="h-24 skeleton rounded-xl" />
       </div>
     );
   }

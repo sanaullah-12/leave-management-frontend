@@ -95,9 +95,6 @@ const arrivalNote = (status: string) => {
 /* One row                                                             */
 /* ------------------------------------------------------------------ */
 
-/** Rows are separated by hairlines, not boxed. */
-const ROW_SURFACE = "";
-
 const COLS =
   "grid grid-cols-[minmax(0,1fr)_9.5rem_8.5rem_11rem_2.25rem] items-center gap-3";
 
@@ -321,8 +318,7 @@ const TodayRoster: React.FC<Props> = ({
           {Array.from({ length: 4 }).map((_, i) => (
             <div
               key={i}
-              className={`my-1 h-[56px] animate-pulse rounded-lg ${ROW_SURFACE}`}
-              style={{ background: "var(--surface-hover)" }}
+              className="skeleton my-1 h-[56px] rounded-lg"
             />
           ))}
         </div>

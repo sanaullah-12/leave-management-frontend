@@ -375,7 +375,7 @@
   /* Shimmer skeleton loader */
   .skeleton {
     @apply relative overflow-hidden rounded-md;
-    background-color: var(--surface-hover);
+    background-color: var(--deck-bone);
   }
   .skeleton::after {
     content: "";
@@ -387,6 +387,18 @@
       transparent
     );
     animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  }
+  /* Drawn shapes (a chart's line, a ring) cannot carry the sweep. */
+  .skeleton-breathe {
+    animation: skeleton-breathe 1.6s ease-in-out infinite alternate;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton::after {
+      display: none;
+    }
+    .skeleton-breathe {
+      animation: none;
+    }
   }
   .dark .skeleton::after {
     background-image: linear-gradient(

@@ -187,7 +187,7 @@ const AttendancePieCard: React.FC<Props> = ({ role, employeeId }) => {
 
       {loading ? (
         <div className="flex h-[190px] items-center justify-center">
-          <div className="h-32 w-32 animate-pulse rounded-full bg-gray-100 dark:bg-gray-700" />
+          <div className="h-32 w-32 skeleton rounded-full" />
         </div>
       ) : error ? (
         <p className="py-12 text-center text-sm text-gray-500 dark:text-gray-400">

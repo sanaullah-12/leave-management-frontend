@@ -210,7 +210,9 @@ export function useReviewWfhRequest() {
       });
       return res.data;
     },
-    onSuccess: invalidate,
+    // Settled for the same reason: the queue must not keep offering a request
+    // whose decision was saved but whose answer never arrived.
+    onSettled: invalidate,
   });
 }
 
@@ -221,6 +223,6 @@ export function useCancelWfhRequest() {
       const res = await workFromHomeAPI.cancelRequest(id);
       return res.data;
     },
-    onSuccess: invalidate,
+    onSettled: invalidate,
   });
 }

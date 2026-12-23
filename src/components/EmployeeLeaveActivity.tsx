@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { leavesAPI } from '../services/api';
-import LoadingSpinner from './LoadingSpinner';
 import Select from './ui/Select';
 import { CardHeading } from './ui/CardPrimitives';
 import { CARD } from '../lib/surfaces';
 import { CalendarDaysIcon } from '@heroicons/react/24/outline';
 import '../styles/design-system.css';
+import { CardHeadSkeleton, Loading, Skeleton } from './Skeletons';
+import { LeaveRowsSkeleton } from './skeletons/rows';
 
 /** The status filter, with the counts shown on each tab. */
 const STATUS_TABS = [
@@ -141,9 +142,13 @@ const EmployeeLeaveActivity: React.FC<EmployeeLeaveActivityProps> = ({
 
   if (isLoading) {
     return (
-      <div className={`${CARD} flex h-40 items-center justify-center`}>
-        <LoadingSpinner size="lg" />
-      </div>
+      <Loading label="Loading leave requests" className={`${CARD} overflow-hidden`}>
+        <div className={phone ? 'p-4 pb-3' : 'p-6 pb-4'}>
+          <CardHeadSkeleton action />
+          <Skeleton className="mt-4 h-8 w-72 max-w-full rounded-full" />
+        </div>
+        <LeaveRowsSkeleton className={phone ? 'px-4 py-3' : undefined} />
+      </Loading>
     );
   }
 

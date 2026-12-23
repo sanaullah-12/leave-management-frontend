@@ -1,6 +1,6 @@
 import React from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Card, CardHead, Shimmer } from "../dashboard/deck/primitives";
+import { Card, CardHead } from "../dashboard/deck/primitives";
 import { useSeen } from "../dashboard/deck/motionKit";
 import { useWidth } from "../attendance/desk/deskParts";
 import {
@@ -11,6 +11,7 @@ import {
   type Band,
   type Incident,
 } from "./lateParts";
+import { SpreadSkeleton } from "../skeletons/rows";
 
 /**
  * Every late arrival on one axis: minutes past the cutoff.
@@ -137,7 +138,7 @@ const DelaySpread: React.FC<{
 
       <div ref={ref} className="relative mt-6">
         {loading ? (
-          <Shimmer className="h-40 w-full" />
+          <SpreadSkeleton />
         ) : (
           <>
             {/* Zones, each a button over its share of the axis. */}

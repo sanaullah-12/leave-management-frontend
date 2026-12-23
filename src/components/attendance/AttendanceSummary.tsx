@@ -31,7 +31,7 @@ interface Props {
 
 /** Stands in for the figure until it is known. */
 const Shimmer: React.FC = () => (
-  <span className="inline-block h-5 w-12 animate-pulse rounded bg-gray-200 align-middle dark:bg-gray-700" />
+  <span className="inline-block h-5 w-12 skeleton rounded align-middle" />
 );
 
 const AttendanceSummary: React.FC<Props> = ({ items, loading = false }) => (

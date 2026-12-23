@@ -151,7 +151,7 @@ const DayTable: React.FC<Props> = ({
           <div className="divide-y divide-gray-100 dark:divide-gray-700/60">
             {Array.from({ length: 5 }).map((_, i) => (
               <div key={i} className="px-4 py-3.5">
-                <div className="h-9 animate-pulse rounded bg-gray-100 dark:bg-gray-700" />
+                <div className="h-9 skeleton rounded" />
               </div>
             ))}
           </div>
@@ -236,7 +236,7 @@ const DayTable: React.FC<Props> = ({
                 <tr key={i}>
                   {Array.from({ length: 5 }).map((__, j) => (
                     <td key={j} className={cell}>
-                      <div className="h-4 animate-pulse rounded bg-gray-100 dark:bg-gray-700" />
+                      <div className="h-4 skeleton rounded" />
                     </td>
                   ))}
                 </tr>

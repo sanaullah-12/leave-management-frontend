@@ -8,6 +8,7 @@ import {
 import { EmptyNote, Face } from "../../dashboard/deck/primitives";
 import { DECK_EASE } from "../../dashboard/deck/motionKit";
 import { toneOf } from "../rosterTone";
+import { PunchCardsSkeleton } from "../../skeletons/rows";
 
 /**
  * The roster as timecards. Each card is one person over the loaded range:
@@ -257,14 +258,7 @@ const PeopleDeck: React.FC<Props> = ({
       </div>
 
       {loading && !cards.length ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }, (_, i) => (
-            <span
-              key={i}
-              className="deck-shimmer block h-[190px] rounded-[26px] bg-[var(--deck-well)]"
-            />
-          ))}
-        </div>
+        <PunchCardsSkeleton />
       ) : !cards.length ? (
         <EmptyNote
           icon={UserGroupIcon}

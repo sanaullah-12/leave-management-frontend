@@ -9,7 +9,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { usersAPI, leavesAPI } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import LoadingSpinner from "../components/LoadingSpinner";
-import LogoLoader from "../components/LogoLoader";
 import Avatar from "../components/Avatar";
 import EmployeeLeaveActivity from "../components/EmployeeLeaveActivity";
 import LateHoursCard from "../components/attendance/LateHoursCard";
@@ -38,6 +37,7 @@ import {
 } from "recharts";
 import "../styles/design-system.css";
 import useChartMotion from "../hooks/useChartMotion";
+import { EmployeeDetailSkeleton } from "../components/skeletons/pages";
 
 interface LeaveAllocation {
   casual: number;
@@ -227,7 +227,7 @@ const EmployeeDetailPageReal: React.FC = () => {
   );
 
   if (employeesLoading || historyLoading) {
-    return <LogoLoader label="Loading profile..." />;
+    return <EmployeeDetailSkeleton />;
   }
 
   if (employeesError || !employee) {

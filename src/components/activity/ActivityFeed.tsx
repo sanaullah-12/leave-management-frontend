@@ -14,7 +14,7 @@ import {
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import type { LeaveRow } from "../leaves/leaveParts";
-import { Card, Shimmer } from "../dashboard/deck/primitives";
+import { Card, } from "../dashboard/deck/primitives";
 import { DECK_EASE } from "../dashboard/deck/motionKit";
 import {
   ago,
@@ -35,6 +35,7 @@ import {
   soft,
   type StatusKey,
 } from "./activityParts";
+import { JourneyRowsSkeleton } from "../skeletons/rows";
 
 /**
  * Every request of the year as a journey down a line: grouped by month, each
@@ -439,11 +440,7 @@ const ActivityFeed: React.FC<Props> = ({
 
       <div className="mt-6">
         {loading ? (
-          <div className="space-y-3">
-            {[0, 1, 2].map((i) => (
-              <Shimmer key={i} className="h-[84px] w-full rounded-[22px]" />
-            ))}
-          </div>
+          <JourneyRowsSkeleton />
         ) : groups.length === 0 ? (
           <motion.div
             initial={reduce ? false : { opacity: 0, y: 10 }}

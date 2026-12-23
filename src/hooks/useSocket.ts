@@ -105,10 +105,16 @@ export function useSocket() {
     );
 
     // -- Notifications (bell / center / toast) -----------------------------
-    socket.on(SOCKET_EVENTS.NOTIFICATION_NEW, (n: { title?: string }) => {
+    socket.on(SOCKET_EVENTS.NOTIFICATION_NEW, (n: { type?: string; title?: string; message?: string }) => {
       invalidate([NOTIF_KEY as unknown as unknown[]]);
       if (n?.title) {
-        showInfoToast(n.title, { duration: 4000 });
+        // A late notice opens with a kind word or the day's quote. That line is
+        // the point of it, so it is shown here, and for long enough to read.
+        const opening =
+          n.type === "attendance_late" && n.message?.split("\n")[0];
+        showInfoToast(opening ? `${n.title}. ${opening}` : n.title, {
+          duration: opening ? 9000 : 4000,
+        });
       }
     });
 

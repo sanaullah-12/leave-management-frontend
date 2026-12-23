@@ -79,7 +79,7 @@ export const RecentDays: React.FC<{
             <span
               key={i}
               aria-hidden
-              className="deck-shimmer block flex-1 rounded-full bg-[var(--deck-well)]"
+              className="deck-shimmer block flex-1 rounded-full bg-[var(--deck-bone)]"
               style={{ height: `${40 + ((i * 37) % 50)}%` }}
             />
           ))}

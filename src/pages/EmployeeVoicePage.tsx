@@ -19,11 +19,12 @@ import {
   type SortKey,
   type StageKey,
 } from "../components/voicedesk/voiceParts";
-import { EmptyNote, Shimmer } from "../components/dashboard/deck/primitives";
+import { EmptyNote } from "../components/dashboard/deck/primitives";
 import { DECK_EASE } from "../components/dashboard/deck/motionKit";
 import { CATEGORY_META } from "../lib/voiceMeta";
 import type { VoiceCategory } from "../types/employeeVoice";
 import "../styles/voice-desk.css";
+import { VoiceHeroSkeleton, VoiceNotesSkeleton } from "../components/skeletons/rows";
 
 /**
  * Employee Voice
@@ -107,11 +108,7 @@ const EmployeeVoicePage: React.FC = () => {
     <div className="space-y-6 pb-16">
       <motion.div {...fade(0)}>
         {isLoading ? (
-          <div className="deck-card !h-auto">
-            <Shimmer className="h-4 w-32" />
-            <Shimmer className="mt-4 h-8 w-2/3" />
-            <Shimmer className="mt-8 h-16 w-full" />
-          </div>
+          <VoiceHeroSkeleton />
         ) : (
           <VoiceHero
             voices={voices}
@@ -206,14 +203,7 @@ const EmployeeVoicePage: React.FC = () => {
           )}
 
           {isLoading ? (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="deck-card !h-auto">
-                  <Shimmer className="h-28 w-full" />
-                  <Shimmer className="mt-4 h-8 w-1/2" />
-                </div>
-              ))}
-            </div>
+            <VoiceNotesSkeleton />
           ) : visible.length === 0 ? (
             <div className="deck-card !h-auto">
               <EmptyNote

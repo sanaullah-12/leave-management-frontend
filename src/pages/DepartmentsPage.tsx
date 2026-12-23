@@ -3,10 +3,10 @@ import SectionHeader from "../components/ui/SectionHeader";
 import { useAuth } from "../context/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { usersAPI } from "../services/api";
-import LogoLoader from "../components/LogoLoader";
 import Avatar from "../components/Avatar";
 import { BuildingOffice2Icon } from "@heroicons/react/24/outline";
 import "../styles/design-system.css";
+import { DepartmentCardsSkeleton } from "../components/skeletons/pages";
 
 interface Dept {
   name: string;
@@ -64,7 +64,7 @@ const DepartmentsPage: React.FC = () => {
       {!isAdmin ? (
         <EmptyState subtitle="Your administrator can view and manage departments." />
       ) : isLoading ? (
-        <LogoLoader label="Loading departments..." minHClass="min-h-[420px]" />
+        <DepartmentCardsSkeleton />
       ) : departments.length === 0 ? (
         <EmptyState subtitle="Invite employees and assign departments to get started." />
       ) : (

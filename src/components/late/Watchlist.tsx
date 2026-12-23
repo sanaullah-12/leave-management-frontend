@@ -6,10 +6,10 @@ import {
   CardHead,
   EmptyNote,
   Face,
-  Shimmer,
 } from "../dashboard/deck/primitives";
 import { DECK_EASE, useSeen } from "../dashboard/deck/motionKit";
 import { BANDS, bandOf, duration } from "./lateParts";
+import { WatchRowsSkeleton } from "../skeletons/rows";
 
 /**
  * The people behind the minutes, ranked by time lost.
@@ -60,11 +60,7 @@ const Watchlist: React.FC<{
       />
       <div ref={ref} className="mt-5">
         {loading ? (
-          <div className="space-y-2.5">
-            {Array.from({ length: 5 }, (_, i) => (
-              <Shimmer key={i} className="h-14 w-full" />
-            ))}
-          </div>
+          <WatchRowsSkeleton />
         ) : late.length === 0 ? (
           <EmptyNote
             icon={ShieldCheckIcon}
