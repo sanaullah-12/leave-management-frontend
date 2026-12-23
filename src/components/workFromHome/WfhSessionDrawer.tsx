@@ -116,7 +116,7 @@ const WfhSessionDrawer: React.FC<Props> = ({
           {Array.from({ length: 5 }).map((_, i) => (
             <div
               key={i}
-              className="h-12 animate-pulse rounded-xl bg-gray-100 dark:bg-gray-700"
+              className="h-12 skeleton rounded-xl"
             />
           ))}
         </div>

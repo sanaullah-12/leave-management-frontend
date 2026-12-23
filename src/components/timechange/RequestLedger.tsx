@@ -20,7 +20,6 @@ import {
   CardHead,
   EmptyNote,
   Face,
-  Shimmer,
 } from "../dashboard/deck/primitives";
 import { DECK_EASE } from "../dashboard/deck/motionKit";
 import {
@@ -31,6 +30,7 @@ import {
   impactOf,
   span,
 } from "./tcParts";
+import { LedgerRowsSkeleton } from "../skeletons/rows";
 
 /**
  * Requests as a ledger: one line each, the date at the left edge, the change
@@ -362,11 +362,7 @@ const RequestLedger: React.FC<{
 
       <div className="mt-5">
         {loading ? (
-          <div className="space-y-2">
-            {Array.from({ length: 4 }, (_, i) => (
-              <Shimmer key={i} className="h-[62px] w-full" />
-            ))}
-          </div>
+          <LedgerRowsSkeleton withNames={withNames} />
         ) : filtered.length === 0 ? (
           <EmptyNote
             icon={DocumentMagnifyingGlassIcon}

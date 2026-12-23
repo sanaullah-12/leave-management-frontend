@@ -21,6 +21,8 @@ import {
 } from "../dashboard/deck/primitives";
 import { CountUp, useSeen } from "../dashboard/deck/motionKit";
 import SmoothArea, { type AreaPoint } from "../dashboard/deck/SmoothArea";
+import { ChartSkeleton } from "../Skeletons";
+import { HabitRowsSkeleton } from "../skeletons/rows";
 
 /**
  * The cards of the Reports page, built from the dashboard's deck so the page
@@ -857,7 +859,7 @@ export const UsageCard: React.FC<{
 
       <div className="mt-auto min-w-0 pt-4">
         {loading ? (
-          <Shimmer className="h-[200px] w-full" />
+          <ChartSkeleton />
         ) : total > 0 ? (
           <SmoothArea
             key={range}
@@ -913,11 +915,7 @@ export const HabitsCard: React.FC<{
       />
       <div ref={ref} className="mt-4 flex-1">
         {loading ? (
-          <div className="space-y-3">
-            {[0, 1, 2, 3].map((i) => (
-              <Shimmer key={i} className="h-14 w-full" />
-            ))}
-          </div>
+          <HabitRowsSkeleton />
         ) : habits.length === 0 ? (
           <EmptyNote
             icon={ClockIcon}

@@ -12,12 +12,12 @@ import {
   CardHead,
   EmptyNote,
   Face,
-  Shimmer,
 } from "../dashboard/deck/primitives";
 import { DECK_EASE } from "../dashboard/deck/motionKit";
 import { formatPlannedWindow } from "../workFromHome/sessionFormat";
 import type { WfhRequest } from "../../hooks/useWorkFromHome";
 import { dateOf, employeeOf, plural, rangeLabel } from "./wfhParts";
+import { ReviewCardsSkeleton } from "../skeletons/rows";
 
 /**
  * Requests waiting for a decision, each a card with everything needed to
@@ -69,11 +69,7 @@ const ReviewQueue: React.FC<{
       />
       <div className="mt-5">
         {loading ? (
-          <div className="grid gap-3 lg:grid-cols-2">
-            {Array.from({ length: 2 }, (_, i) => (
-              <Shimmer key={i} className="h-[190px] w-full" />
-            ))}
-          </div>
+          <ReviewCardsSkeleton />
         ) : pending.length === 0 ? (
           <EmptyNote
             icon={InboxIcon}

@@ -25,6 +25,7 @@ import {
 import { ABSENT_INK, LATE_INK } from "../mobile/primitives";
 
 import Input from "../ui/Input";
+import { DrawerCardsSkeleton } from "../skeletons/rows";
 /**
  * One employee's attendance, in full.
  *
@@ -194,12 +195,7 @@ const EmployeeDrawer: React.FC<Props> = ({
         </div>
 
         {loading ? (
-          [0, 1, 2].map((i) => (
-            <div
-              key={i}
-              className="h-32 animate-pulse rounded-[20px] bg-black/[0.05] dark:bg-white/[0.06]"
-            />
-          ))
+          <DrawerCardsSkeleton />
         ) : !summary ? (
           <DetailCard>
             <p className="text-[13px] text-gray-500 dark:text-gray-400">

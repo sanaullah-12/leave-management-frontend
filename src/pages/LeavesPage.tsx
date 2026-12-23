@@ -13,9 +13,9 @@ import DeclineDialog from "../components/leaves/studio/DeclineDialog";
 import OutcomePop, {
   type Outcome,
 } from "../components/leaves/studio/OutcomePop";
-import LogoLoader from "../components/LogoLoader";
 import "../styles/design-system.css";
 import { apiErrorMessage } from "../utils/apiError";
+import { LeavesSkeleton } from "../components/skeletons/pages";
 
 /**
  * Leave requests: the hero with the queue at a glance, the board of tickets
@@ -217,7 +217,7 @@ const LeavesPage: React.FC = () => {
   const goNext = () => setSelectedStatus("pending");
 
   if (isLoading) {
-    return <LogoLoader label="Loading leave requests..." />;
+    return <LeavesSkeleton />;
   }
 
   return (

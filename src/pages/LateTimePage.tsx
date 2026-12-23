@@ -7,6 +7,7 @@ import { Card, EmptyNote } from "../components/dashboard/deck/primitives";
 import AlarmHero, { type Figure } from "../components/late/AlarmHero";
 import DelaySpread from "../components/late/DelaySpread";
 import IncidentLog from "../components/late/IncidentLog";
+import EverydayLate from "../components/late/EverydayLate";
 import Watchlist from "../components/late/Watchlist";
 import { MorningStreak, WeekdayHotspots } from "../components/late/Patterns";
 import {
@@ -312,11 +313,19 @@ const LateTimePage: React.FC = () => {
             </div>
             <div className="space-y-6">
               {rosterView ? (
-                <Watchlist
-                  rows={rosterLateHours.employees}
-                  loading={loading}
-                  onOpen={setOpenEmployeeId}
-                />
+                <>
+                  <EverydayLate
+                    rows={rosterLateHours.employees}
+                    loading={loading}
+                    endDate={endDate}
+                    onOpen={setOpenEmployeeId}
+                  />
+                  <Watchlist
+                    rows={rosterLateHours.employees}
+                    loading={loading}
+                    onOpen={setOpenEmployeeId}
+                  />
+                </>
               ) : (
                 <MorningStreak entries={personal.entries} loading={loading} />
               )}

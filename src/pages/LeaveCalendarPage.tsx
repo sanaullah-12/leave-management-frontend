@@ -5,7 +5,6 @@ import { motion } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
 import { leavesAPI } from "../services/api";
 import useMediaQuery from "../hooks/useMediaQuery";
-import LogoLoader from "../components/LogoLoader";
 import type { LeaveRow } from "../components/leaves/leaveParts";
 import { typeInk, typeLabel } from "../components/leaves/studio/studioParts";
 import CalendarHero from "../components/calendar/CalendarHero";
@@ -20,6 +19,7 @@ import {
   soft,
   type CalendarView,
 } from "../components/calendar/calendarParts";
+import { CalendarSkeleton } from "../components/skeletons/pages";
 
 /**
  * Leave Calendar: every booked day, month by month. One design on every
@@ -126,7 +126,7 @@ const LeaveCalendarPage: React.FC = () => {
       return next;
     });
 
-  if (isLoading) return <LogoLoader label="Loading calendar..." />;
+  if (isLoading) return <CalendarSkeleton />;
 
   return (
     <div className="space-y-5 pb-6 sm:space-y-6">

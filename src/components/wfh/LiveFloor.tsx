@@ -10,7 +10,6 @@ import {
   CardHead,
   EmptyNote,
   Face,
-  Shimmer,
 } from "../dashboard/deck/primitives";
 import { DECK_EASE } from "../dashboard/deck/motionKit";
 import WfhSessionDrawer from "../workFromHome/WfhSessionDrawer";
@@ -37,6 +36,7 @@ import {
 } from "../../hooks/useWfhSession";
 import DayTrack from "./DayTrack";
 import { DAY_TONE, plural } from "./wfhParts";
+import { DesksSkeleton } from "../skeletons/rows";
 
 /**
  * Everyone working from home today, as a floor of desks.
@@ -188,11 +188,7 @@ const LiveFloor: React.FC = () => {
       {/* ---------------- Desks ---------------- */}
       <div className="mt-6">
         {isLoading ? (
-          <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
-            {Array.from({ length: 3 }, (_, i) => (
-              <Shimmer key={i} className="h-[168px] w-full" />
-            ))}
-          </div>
+          <DesksSkeleton />
         ) : sorted.length === 0 ? (
           <EmptyNote
             icon={HomeModernIcon}

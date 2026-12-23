@@ -376,10 +376,10 @@ const MobileAttendanceToday: React.FC<Props> = ({
       <div className="px-4 pb-5 lg:hidden">
         {Array.from({ length: 4 }).map((_, i) => (
           <div key={i} className="flex items-center gap-3 py-3">
-            <div className="h-11 w-11 shrink-0 animate-pulse rounded-[14px] bg-gray-100 dark:bg-gray-700" />
+            <div className="h-11 w-11 shrink-0 skeleton rounded-[14px]" />
             <div className="flex-1 space-y-2">
-              <div className="h-3.5 w-1/2 animate-pulse rounded bg-gray-100 dark:bg-gray-700" />
-              <div className="h-3 w-1/3 animate-pulse rounded bg-gray-100 dark:bg-gray-700" />
+              <div className="h-3.5 w-1/2 skeleton rounded" />
+              <div className="h-3 w-1/3 skeleton rounded" />
             </div>
           </div>
         ))}

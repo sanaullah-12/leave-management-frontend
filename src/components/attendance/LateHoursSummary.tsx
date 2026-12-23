@@ -42,7 +42,7 @@ const LateHoursSummary: React.FC<Props> = ({
         {[0, 1, 2].map((i) => (
           <div
             key={i}
-            className={`animate-pulse rounded-lg bg-gray-100 dark:bg-gray-700 ${
+            className={`skeleton rounded-lg ${
               compact ? "h-14" : "h-20"
             }`}
           />

@@ -290,7 +290,7 @@ const WfhRequestTable: React.FC<Props> = ({
                   <tr key={i} className={ROW}>
                     {Array.from({ length: columns }).map((__, j) => (
                       <td key={j} className="px-6 py-4">
-                        <div className="h-4 animate-pulse rounded bg-gray-100 dark:bg-gray-700" />
+                        <div className="h-4 skeleton rounded" />
                       </td>
                     ))}
                   </tr>

@@ -12,6 +12,7 @@ import type {
 import SmoothArea, { type AreaPoint } from "./SmoothArea";
 import { Card, Shimmer } from "./primitives";
 import { CountUp } from "./motionKit";
+import { ChartSkeleton } from "../../Skeletons";
 
 /**
  * The trend: one smooth line over the last few working days.
@@ -289,7 +290,7 @@ const TrendCard: React.FC<Props> = (props) => {
 
         <div className="mt-auto min-w-0 pt-4">
           {loading ? (
-            <Shimmer className="h-[200px] w-full" />
+            <ChartSkeleton />
           ) : hasData ? (
             <SmoothArea
               points={points}

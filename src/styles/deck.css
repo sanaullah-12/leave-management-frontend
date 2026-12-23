@@ -25,6 +25,9 @@
     0 1px 2px rgb(var(--charcoal-900) / 0.06),
     0 26px 48px -24px rgb(var(--charcoal-900) / 0.3);
   --deck-well: rgb(var(--charcoal-900) / 0.035);
+  /* Loading placeholders. Darker than a well, so they still read on one. */
+  --deck-bone: rgb(var(--charcoal-900) / 0.075);
+  --deck-bone-strong: rgb(var(--charcoal-900) / 0.13);
   --deck-line: rgb(var(--charcoal-900) / 0.08);
   --deck-hatch: rgb(var(--brand-400) / 0.4);
 
@@ -74,6 +77,8 @@ html.dark {
   --deck-shadow-hover:
     inset 0 1px 0 rgb(255 255 255 / 0.05), 0 28px 52px -26px rgb(0 0 0 / 0.9);
   --deck-well: rgb(255 255 255 / 0.04);
+  --deck-bone: rgb(255 255 255 / 0.075);
+  --deck-bone-strong: rgb(255 255 255 / 0.13);
   --deck-line: rgb(255 255 255 / 0.07);
   --deck-hatch: rgb(255 255 255 / 0.13);
 

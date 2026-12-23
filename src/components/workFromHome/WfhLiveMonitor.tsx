@@ -273,7 +273,7 @@ const WfhLiveMonitor: React.FC<Props> = ({ date }) => {
                   <tr key={i}>
                     {Array.from({ length: 6 }).map((__, j) => (
                       <td key={j} className={cell}>
-                        <div className="h-4 animate-pulse rounded bg-gray-100 dark:bg-gray-700" />
+                        <div className="h-4 skeleton rounded" />
                       </td>
                     ))}
                   </tr>

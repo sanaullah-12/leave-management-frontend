@@ -284,7 +284,7 @@ export const Shimmer: React.FC<{ className?: string }> = ({
 }) => (
   <span
     aria-hidden
-    className={`deck-shimmer block rounded-xl bg-[var(--deck-well)] ${className}`}
+    className={`deck-shimmer block rounded-xl bg-[var(--deck-bone)] ${className}`}
   />
 );
 

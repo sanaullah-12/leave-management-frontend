@@ -469,13 +469,22 @@ const LATE_POLICY = {
   graceMinutes: 0,
 };
 
+/** Sample people who are late every day, by how many days running. */
+const DAILY_LATE: Record<string, number> = { "103": 6, "108": 3 };
+
 /** Every punched day of one person, judged against the sample cutoff. */
 const lateEntries = (employeeId: string, from: string, to: string) =>
-  (personRange(employeeId, from, to).records as any[]).map((r) => {
+  (personRange(employeeId, from, to).records as any[]).map((r, k) => {
     const at = minutesOfClock(r.time);
     // A few mornings run long, so the worst band is never empty.
     const seed = (Number(employeeId) * 13 + Number(r.date.slice(-2)) * 5) % 23;
-    const m = r.isLate && seed === 0 ? at + 34 : at;
+    const daily = k < (DAILY_LATE[employeeId] ?? 0); // newest first
+    const m =
+      daily && !r.isLate
+        ? CUTOFF_MINUTES + 8 + seed
+        : r.isLate && seed === 0
+          ? at + 34
+          : at;
     const late = Math.max(0, m - CUTOFF_MINUTES);
     const [y, mo, d] = r.date.split("-");
     return {
@@ -523,6 +532,18 @@ const lateSummary = (entries: any[]) => {
   };
 };
 
+/** The run of late days up to the latest punch, as the server counts it. */
+const lateStreak = (entries: any[]) => {
+  const newest = [...entries].sort((a, b) => b.date.localeCompare(a.date));
+  const end = newest.findIndex((e) => !(e.lateMinutes > 0));
+  const run = end === -1 ? newest : newest.slice(0, end);
+  return {
+    lateStreak: run.length,
+    streakFrom: run.length ? run[run.length - 1].date : null,
+    streakTo: run.length ? run[0].date : null,
+  };
+};
+
 const personLate = (employeeId: string, from: string, to: string) => {
   const entries = lateEntries(employeeId, from, to);
   const i = Math.max(0, Number(employeeId) - 101) % NAMES.length;
@@ -554,6 +575,7 @@ const rosterLate = (from: string, to: string, limit: number) => {
       name,
       department: team(i)[0],
       ...lateSummary(entries),
+      ...lateStreak(entries),
     };
   }).sort((a, b) => b.totalLateMinutes - a.totalLateMinutes);
   all.sort((a, b) => b.date.localeCompare(a.date));

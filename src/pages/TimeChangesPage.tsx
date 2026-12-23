@@ -4,7 +4,7 @@ import { InboxIcon } from "@heroicons/react/24/outline";
 import { XCircleIcon as XCircleSolid } from "@heroicons/react/24/solid";
 import Modal from "../components/ui/Modal";
 import InlineLoader from "../components/InlineLoader";
-import { EmptyNote, Shimmer } from "../components/dashboard/deck/primitives";
+import { EmptyNote, } from "../components/dashboard/deck/primitives";
 import SectionMark from "../components/attendance/desk/SectionMark";
 import { scrollToEl } from "../components/attendance/desk/deskParts";
 import {
@@ -37,6 +37,7 @@ import {
 import { showErrorToast, showSuccessToast } from "../utils/toastHelpers";
 import "../styles/time-change.css";
 import { apiErrorMessage } from "../utils/apiError";
+import { TicketsSkeleton } from "../components/skeletons/rows";
 
 /**
  * Time Change Requests
@@ -309,11 +310,7 @@ const TimeChangesPage: React.FC = () => {
             caption="Oldest first. Check what an approval does to the day before you decide."
           />
           {pendingQueue.isLoading ? (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {Array.from({ length: 3 }, (_, i) => (
-                <Shimmer key={i} className="h-[420px] w-full !rounded-[26px]" />
-              ))}
-            </div>
+            <TicketsSkeleton />
           ) : pending.length === 0 ? (
             <div className="deck-card !h-auto !p-6">
               <EmptyNote

@@ -123,7 +123,7 @@ const MobileActivityTab: React.FC<Props> = ({
               {Array.from({ length: 3 }).map((_, i) => (
                 <div
                   key={i}
-                  className="h-10 animate-pulse rounded-lg bg-black/[0.06] dark:bg-white/[0.07]"
+                  className="h-10 skeleton rounded-lg"
                 />
               ))}
             </div>

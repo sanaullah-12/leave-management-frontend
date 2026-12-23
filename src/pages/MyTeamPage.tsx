@@ -4,7 +4,6 @@ import { useAuth } from "../context/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { usersAPI } from "../services/api";
-import LogoLoader from "../components/LogoLoader";
 import { MorphTrigger } from "../components/ui/CardMorph";
 import MobileTeamList from "../components/team/MobileTeamList";
 import Avatar from "../components/Avatar";
@@ -27,6 +26,7 @@ import "../styles/design-system.css";
 
 
 import Input from "../components/ui/Input";
+import { TeamCardsSkeleton } from "../components/skeletons/pages";
 const deptName = (m: any): string =>
   typeof m.department === "object" && m.department?.name
     ? m.department.name
@@ -239,7 +239,7 @@ const MyTeamPage: React.FC = () => {
           subtitle="Your administrator can view and manage the full team roster."
         />
       ) : isLoading ? (
-        <LogoLoader label="Loading your team..." minHClass="min-h-[420px]" />
+        <TeamCardsSkeleton />
       ) : members.length === 0 ? (
         // Desktop-only: the mobile list shows its own empty state.
         <div className="hidden lg:block">

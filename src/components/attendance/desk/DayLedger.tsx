@@ -12,6 +12,7 @@ import { DECK_EASE } from "../../dashboard/deck/motionKit";
 import type { DayRow } from "../DayTable";
 import { toneOf } from "../rosterTone";
 import { minutesOf } from "./deskParts";
+import { WeeksSkeleton } from "../../skeletons/rows";
 
 /**
  * An employee's days as a ledger, a week to a block. Each day carries its
@@ -174,14 +175,7 @@ const DayLedger: React.FC<Props> = ({
       </div>
 
       {loading && !rows.length ? (
-        <div className="space-y-3">
-          {Array.from({ length: 3 }, (_, i) => (
-            <span
-              key={i}
-              className="deck-shimmer block h-48 rounded-[26px] bg-[var(--deck-well)]"
-            />
-          ))}
-        </div>
+        <WeeksSkeleton />
       ) : !groups.length ? (
         <EmptyNote
           icon={CalendarDaysIcon}

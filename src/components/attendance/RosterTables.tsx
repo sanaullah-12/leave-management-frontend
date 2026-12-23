@@ -147,7 +147,7 @@ const SkeletonRows: React.FC<{ columns: number; rows?: number }> = ({
       <tr key={row}>
         {Array.from({ length: columns }).map((__, cell) => (
           <td key={cell} className={TD}>
-            <div className="h-4 animate-pulse rounded bg-gray-100 dark:bg-gray-700" />
+            <div className="h-4 skeleton rounded" />
           </td>
         ))}
       </tr>

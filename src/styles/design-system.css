@@ -572,6 +572,11 @@ html {
     transform: translateX(100%);
   }
 }
+@keyframes skeleton-breathe {
+  to {
+    opacity: 0.55;
+  }
+}
 
 /* --- Employee Voice: soft glow for the live slide-in toast --- */
 @keyframes voice-toast-glow {

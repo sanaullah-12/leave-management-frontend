@@ -11,6 +11,7 @@ import {
   duration,
   type Incident,
 } from "./lateParts";
+import { MorningsSkeleton } from "../skeletons/rows";
 
 /* ------------------------------------------------------------------ */
 /*  Weekday hotspots                                                   */
@@ -170,7 +171,7 @@ export const MorningStreak: React.FC<{
       />
       <div ref={ref} className="mt-5">
         {loading ? (
-          <Shimmer className="h-28 w-full" />
+          <MorningsSkeleton />
         ) : (
           <>
             <div className="flex items-end gap-4">

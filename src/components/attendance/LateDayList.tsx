@@ -219,7 +219,7 @@ const LateDayList: React.FC<Props> = ({ entries, loading = false, emptyMessage }
                   <tr key={i}>
                     {Array.from({ length: 5 }).map((__, j) => (
                       <td key={j} className="px-5 py-4">
-                        <div className="h-4 animate-pulse rounded bg-gray-100 dark:bg-gray-700" />
+                        <div className="h-4 skeleton rounded" />
                       </td>
                     ))}
                   </tr>

@@ -230,7 +230,7 @@ const VoiceDetailDrawer: React.FC<Props> = ({ voiceId, open, onClose }) => {
           {[...Array(4)].map((_, i) => (
             <div
               key={i}
-              className="h-16 animate-pulse rounded-xl bg-gray-100 dark:bg-gray-800/60"
+              className="h-16 skeleton rounded-xl"
             />
           ))}
         </div>

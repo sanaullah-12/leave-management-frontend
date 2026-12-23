@@ -89,10 +89,10 @@ const EmployeePicker: React.FC<Props> = ({ onSelect, note }) => {
         <ul className="divide-y divide-gray-100 dark:divide-gray-700">
           {Array.from({ length: 5 }).map((_, row) => (
             <li key={row} className="flex items-center gap-3 px-5 py-3.5">
-              <div className="h-9 w-9 animate-pulse rounded-full bg-gray-100 dark:bg-gray-700" />
+              <div className="h-9 w-9 skeleton rounded-full" />
               <div className="flex-1 space-y-1.5">
-                <div className="h-3.5 w-40 animate-pulse rounded bg-gray-100 dark:bg-gray-700" />
-                <div className="h-3 w-24 animate-pulse rounded bg-gray-100 dark:bg-gray-700" />
+                <div className="h-3.5 w-40 skeleton rounded" />
+                <div className="h-3 w-24 skeleton rounded" />
               </div>
             </li>
           ))}

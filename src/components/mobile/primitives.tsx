@@ -152,12 +152,12 @@ export const CardSkeleton: React.FC<{ rows?: number }> = ({ rows = 5 }) => (
   <div className="flex flex-col gap-2.5">
     {Array.from({ length: rows }).map((_, i) => (
       <div key={i} className={`${SHEET} flex items-center gap-2.5 px-3.5 py-3`}>
-        <div className="h-[38px] w-[38px] flex-none animate-pulse rounded-[12px] bg-black/[0.06] dark:bg-white/[0.07]" />
+        <div className="h-[38px] w-[38px] flex-none skeleton rounded-[12px]" />
         <div className="flex-1 space-y-2">
-          <div className="h-3.5 w-1/2 animate-pulse rounded bg-black/[0.06] dark:bg-white/[0.07]" />
-          <div className="h-3 w-1/3 animate-pulse rounded bg-black/[0.06] dark:bg-white/[0.07]" />
+          <div className="h-3.5 w-1/2 skeleton rounded" />
+          <div className="h-3 w-1/3 skeleton rounded" />
         </div>
-        <div className="h-4 w-12 animate-pulse rounded bg-black/[0.06] dark:bg-white/[0.07]" />
+        <div className="h-4 w-12 skeleton rounded" />
       </div>
     ))}
   </div>

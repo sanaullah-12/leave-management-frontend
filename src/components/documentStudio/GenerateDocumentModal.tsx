@@ -340,7 +340,7 @@ const GenerateDocumentModal: React.FC<Props> = ({
               {employeesLoading ? (
                 <div className="space-y-1 p-1">
                   {[0, 1, 2, 3].map((i) => (
-                    <div key={i} className="h-10 animate-pulse rounded-lg bg-gray-100 dark:bg-gray-700/50" />
+                    <div key={i} className="h-10 skeleton rounded-lg" />
                   ))}
                 </div>
               ) : filtered.length === 0 ? (

@@ -853,7 +853,10 @@ export const workFromHomeAPI = {
   reviewRequest: (
     id: string,
     data: { status: "approved" | "rejected"; reviewComments?: string }
-  ) => api.put(`/work-from-home/${id}/review`, data),
+  ) =>
+    // Approving can also return automatic leave, so it gets the same
+    // allowance as submitting.
+    api.put(`/work-from-home/${id}/review`, data, { timeout: 45000 }),
 
   cancelRequest: (id: string) => api.put(`/work-from-home/${id}/cancel`),
 

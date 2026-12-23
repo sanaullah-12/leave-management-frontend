@@ -31,7 +31,6 @@ import { usePayroll } from "../../components/payroll/PayrollProvider";
 import {
   PayrollPageHeader,
   PayrollEmptyState,
-  PayrollStatsSkeleton,
   StatusPill,
 } from "../../components/payroll/PayrollUI";
 import {
@@ -61,6 +60,7 @@ import {
 } from "../../components/payroll/formatters";
 import { findRunForPeriod } from "../../components/payroll/payrollService";
 import useChartMotion from "../../hooks/useChartMotion";
+import { PayrollPanelsSkeleton } from "../../components/skeletons/pages";
 
 /** Trend windows offered above the cost chart. */
 const RANGES: readonly RangeOption[] = [
@@ -228,7 +228,7 @@ const PayrollDashboardPage: React.FC = () => {
       </motion.div>
 
       {employeesLoading ? (
-        <PayrollStatsSkeleton count={2} />
+        <PayrollPanelsSkeleton />
       ) : (
         <>
           {/* ---- Cost trend + this month's summary ---- */}

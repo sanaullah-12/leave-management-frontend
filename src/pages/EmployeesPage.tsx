@@ -23,7 +23,7 @@ import { usersAPI } from "../services/api";
 import useRosterDay from "../hooks/useRosterDay";
 import EmployeeInviteModal from "../components/EmployeeInviteModal";
 import AdminInviteModal from "../components/AdminInviteModal";
-import { Card, EmptyNote, Shimmer } from "../components/dashboard/deck/primitives";
+import { Card, EmptyNote, } from "../components/dashboard/deck/primitives";
 import { toneOf } from "../components/dashboard/deck/primitives";
 import { DECK_EASE } from "../components/dashboard/deck/motionKit";
 import TeamOverview, {
@@ -44,6 +44,7 @@ import {
 import type { DropdownSection } from "../components/ui/Dropdown";
 import { apiErrorMessage } from "../utils/apiError";
 import { showErrorToast, showSuccessToast } from "../utils/toastHelpers";
+import { PeopleSkeleton } from "../components/skeletons/rows";
 
 /**
  * People: the team directory.
@@ -507,11 +508,7 @@ const EmployeesPage: React.FC = () => {
 
         <div className="mt-6">
           {loading ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {Array.from({ length: 6 }, (_, i) => (
-                <Shimmer key={i} className="h-[168px] !rounded-[24px]" />
-              ))}
-            </div>
+            <PeopleSkeleton view={view === "list" ? "list" : "grid"} />
           ) : groups.length === 0 ? (
             <EmptyNote
               icon={UsersIcon}

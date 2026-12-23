@@ -11,7 +11,6 @@ import {
   CardHead,
   EmptyNote,
   Face,
-  Shimmer,
 } from "../dashboard/deck/primitives";
 import { DECK_EASE } from "../dashboard/deck/motionKit";
 import { LateDayTimeChange } from "../attendance/TimeChangeAction";
@@ -24,6 +23,7 @@ import {
   type Band,
   type Incident,
 } from "./lateParts";
+import { IncidentRowsSkeleton } from "../skeletons/rows";
 
 /**
  * The late arrivals themselves, newest first, a day to a group.
@@ -170,11 +170,7 @@ const IncidentLog: React.FC<{
 
       <div className="mt-5">
         {loading ? (
-          <div className="space-y-3">
-            {Array.from({ length: 5 }, (_, i) => (
-              <Shimmer key={i} className="h-[68px] w-full" />
-            ))}
-          </div>
+          <IncidentRowsSkeleton withNames={withNames} />
         ) : filtered.length === 0 ? (
           <EmptyNote
             icon={ClockIcon}

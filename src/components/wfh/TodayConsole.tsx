@@ -10,7 +10,6 @@ import {
   ShieldCheckIcon,
   StopIcon,
 } from "@heroicons/react/24/outline";
-import { Shimmer } from "../dashboard/deck/primitives";
 import { DECK_EASE } from "../dashboard/deck/motionKit";
 import {
   formatClock,
@@ -36,6 +35,7 @@ import RollingClock from "./RollingClock";
 import TaskRail from "./TaskRail";
 import { DAY_TONE, rangeLabel } from "./wfhParts";
 import { apiErrorMessage } from "../../utils/apiError";
+import { ConsoleSkeleton } from "../skeletons/rows";
 
 /**
  * Today, for the person reading.
@@ -156,13 +156,7 @@ const TodayConsole: React.FC<{
   });
 
   if (isLoading) {
-    return (
-      <section className="deck-card !p-7">
-        <Shimmer className="h-6 w-48" />
-        <Shimmer className="mt-5 h-16 w-72" />
-        <Shimmer className="mt-6 h-6 w-full" />
-      </section>
-    );
+    return <ConsoleSkeleton />;
   }
 
   /* ---------------- An office day ---------------- */

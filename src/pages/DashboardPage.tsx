@@ -16,7 +16,6 @@ import useRosterDay, { EMPTY_ROSTER_TOTALS } from "../hooks/useRosterDay";
 import useMediaQuery from "../hooks/useMediaQuery";
 import { isoDay } from "../lib/attendancePeriod";
 import { getUpcomingHolidays } from "../data/holidays";
-import LogoLoader from "../components/LogoLoader";
 import {
   Cell,
   DeckGrid,
@@ -49,6 +48,7 @@ import VoiceCard from "../components/dashboard/deck/VoiceCard";
 import PhoneDeck, {
   type PhoneTab,
 } from "../components/dashboard/deck/PhoneDeck";
+import { DashboardSkeleton } from "../components/skeletons/pages";
 
 /**
  * The dashboard.
@@ -196,7 +196,7 @@ const DashboardPage: React.FC = () => {
     );
 
   if (statsLoading && isAdmin) {
-    return <LogoLoader label={t("loading")} />;
+    return <DashboardSkeleton isAdmin />;
   }
 
   /* ------------------------------------------------------------------ */

@@ -484,7 +484,7 @@ const RangeHeat: React.FC<Props> = ({
                   {Array.from({ length: 70 }, (_, i) => (
                     <span
                       key={i}
-                      className="deck-shimmer aspect-square rounded-md bg-[var(--deck-well)]"
+                      className="deck-shimmer aspect-square rounded-md bg-[var(--deck-bone)]"
                     />
                   ))}
                 </div>

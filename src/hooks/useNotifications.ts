@@ -1,5 +1,11 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback } from "react";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from "@tanstack/react-query";
+import { useMemo } from "react";
 import { notificationsAPI } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import type {
@@ -15,18 +21,125 @@ export function voiceIdOf(n: AppNotification): string | null {
   return typeof n.voiceId === "string" ? n.voiceId : n.voiceId._id;
 }
 
+/** The bell caches one page; the notifications page caches several. */
+type Cached = NotificationsResponse | InfiniteData<NotificationsResponse>;
+
 /**
- * Live in-app notifications via background polling (no page refresh needed).
- * Shared across the bell, the notifications page and the dashboard toaster -
- * same query key ⇒ one source of truth, optimistic read updates everywhere.
+ * Reading and removing, shared by the bell and the notifications page. Every
+ * cached list is updated at once, before the server answers, and put back if
+ * it refuses.
  */
-export function useNotifications(options?: { limit?: number; pollMs?: number }) {
-  const { isAuthenticated } = useAuth();
+function useNotificationActions() {
   const qc = useQueryClient();
+
+  /** Applies `fn` to every cached page; returns what to restore on failure. */
+  const patch = async (
+    fn: (page: NotificationsResponse) => NotificationsResponse,
+  ) => {
+    await qc.cancelQueries({ queryKey: NOTIF_KEY });
+    const prev = qc.getQueriesData<Cached>({ queryKey: NOTIF_KEY });
+    qc.setQueriesData<Cached>({ queryKey: NOTIF_KEY }, (old) =>
+      !old ? old : "pages" in old ? { ...old, pages: old.pages.map(fn) } : fn(old),
+    );
+    return { prev };
+  };
+
+  /**
+   * The same, keeping the count right. It is lowered by one rather than
+   * recounted from the list, which holds only the newest few.
+   */
+  const patchOne = (
+    id: string,
+    wasUnread: boolean,
+    fn: (list: AppNotification[]) => AppNotification[],
+    gone = 0,
+  ) =>
+    patch((page) => ({
+      ...page,
+      notifications: page.notifications.some((n) => n._id === id)
+        ? fn(page.notifications)
+        : page.notifications,
+      pagination: {
+        ...page.pagination,
+        total: page.pagination.total - gone,
+        unreadCount: Math.max(
+          0,
+          page.pagination.unreadCount - (wasUnread ? 1 : 0),
+        ),
+      },
+    }));
+
+  const isUnread = (id: string) =>
+    qc
+      .getQueriesData<Cached>({ queryKey: NOTIF_KEY })
+      .flatMap(([, d]) => (!d ? [] : "pages" in d ? d.pages : [d]))
+      .some((page) => page.notifications.some((n) => n._id === id && !n.read));
+
+  const settle = {
+    onError: (
+      _e: unknown,
+      _v: unknown,
+      ctx?: { prev: [readonly unknown[], Cached | undefined][] },
+    ) => ctx?.prev.forEach(([key, data]) => qc.setQueryData(key, data)),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: NOTIF_KEY });
+    },
+  };
+
+  const markRead = useMutation({
+    mutationFn: (id: string) => notificationsAPI.markRead(id),
+    onMutate: (id: string) =>
+      patchOne(id, isUnread(id), (list) =>
+        list.map((n) => (n._id === id ? { ...n, read: true } : n)),
+      ),
+    ...settle,
+  });
+
+  const markAllRead = useMutation<
+    unknown,
+    Error,
+    void,
+    { prev: [readonly unknown[], Cached | undefined][] }
+  >({
+    mutationFn: () => notificationsAPI.markAllRead(),
+    onMutate: () =>
+      patch((page) => ({
+        ...page,
+        notifications: page.notifications.map((n) => ({ ...n, read: true })),
+        pagination: { ...page.pagination, unreadCount: 0 },
+      })),
+    ...settle,
+  });
+
+  const remove = useMutation({
+    mutationFn: (n: AppNotification) => notificationsAPI.remove(n._id),
+    onMutate: (n: AppNotification) =>
+      patchOne(
+        n._id,
+        isUnread(n._id),
+        (list) => list.filter((x) => x._id !== n._id),
+        1,
+      ),
+    ...settle,
+  });
+
+  return {
+    markRead: (id: string) => markRead.mutate(id),
+    markAllRead: () => markAllRead.mutate(),
+    remove: (n: AppNotification) => remove.mutate(n),
+  };
+}
+
+/**
+ * The newest notifications, live over Socket.IO (see useSocket). For the bell
+ * and the dashboard toaster; the notifications page uses the inbox below.
+ */
+export function useNotifications(options?: { limit?: number }) {
+  const { isAuthenticated } = useAuth();
   const limit = options?.limit ?? 20;
 
-  // Real-time via Socket.IO (see useSocket) - no polling. We keep a light
-  // refetch-on-focus as a safety net for missed events after sleep/offline.
+  // No polling. We keep a light refetch-on-focus as a safety net for missed
+  // events after sleep/offline.
   const query = useQuery({
     queryKey: [...NOTIF_KEY, limit],
     queryFn: async () => {
@@ -39,74 +152,58 @@ export function useNotifications(options?: { limit?: number; pollMs?: number }) 
     staleTime: 30 * 1000,
   });
 
-  const notifications: AppNotification[] = query.data?.notifications ?? [];
-  const unreadCount = query.data?.pagination?.unreadCount ?? 0;
-
-  const invalidate = useCallback(() => {
-    qc.invalidateQueries({ queryKey: NOTIF_KEY });
-  }, [qc]);
-
-  const patchAll = useCallback(
-    (fn: (old: NotificationsResponse) => NotificationsResponse) => {
-      qc.setQueriesData<NotificationsResponse>({ queryKey: NOTIF_KEY }, (old) =>
-        old ? fn(old) : old
-      );
-    },
-    [qc]
-  );
-
-  const markReadMutation = useMutation({
-    mutationFn: (id: string) => notificationsAPI.markRead(id),
-    onMutate: async (id: string) => {
-      await qc.cancelQueries({ queryKey: NOTIF_KEY });
-      const prev = qc.getQueriesData({ queryKey: NOTIF_KEY });
-      patchAll((old) => {
-        const list = old.notifications.map((n) =>
-          n._id === id ? { ...n, read: true } : n
-        );
-        return {
-          ...old,
-          notifications: list,
-          pagination: {
-            ...old.pagination,
-            unreadCount: list.filter((n) => !n.read).length,
-          },
-        };
-      });
-      return { prev };
-    },
-    onError: (_e, _id, ctx) => {
-      ctx?.prev?.forEach(([key, data]) => qc.setQueryData(key as any, data));
-    },
-    onSettled: invalidate,
-  });
-
-  const markAllReadMutation = useMutation({
-    mutationFn: () => notificationsAPI.markAllRead(),
-    onMutate: async () => {
-      await qc.cancelQueries({ queryKey: NOTIF_KEY });
-      const prev = qc.getQueriesData({ queryKey: NOTIF_KEY });
-      patchAll((old) => ({
-        ...old,
-        notifications: old.notifications.map((n) => ({ ...n, read: true })),
-        pagination: { ...old.pagination, unreadCount: 0 },
-      }));
-      return { prev };
-    },
-    onError: (_e, _v, ctx) => {
-      ctx?.prev?.forEach(([key, data]) => qc.setQueryData(key as any, data));
-    },
-    onSettled: invalidate,
-  });
-
   return {
-    notifications,
-    unreadCount,
+    notifications: query.data?.notifications ?? [],
+    unreadCount: query.data?.pagination?.unreadCount ?? 0,
     isLoading: query.isLoading,
     /** True once the list has loaded at least once. */
     isLoaded: query.isSuccess,
     refetch: query.refetch,
-    markRead: (id: string) => markReadMutation.mutate(id),
-    markAllRead: () => markAllReadMutation.mutate(),
+    ...useNotificationActions(),
+  };
+}
+
+const INBOX_PAGE = 50;
+
+/** Every notification, a page at a time, for the notifications page. */
+export function useNotificationInbox() {
+  const { isAuthenticated } = useAuth();
+  const query = useInfiniteQuery({
+    queryKey: [...NOTIF_KEY, "inbox"],
+    queryFn: async ({ pageParam }) => {
+      const res = await notificationsAPI.getNotifications(pageParam, INBOX_PAGE);
+      return res.data as NotificationsResponse;
+    },
+    initialPageParam: 1,
+    getNextPageParam: ({ pagination }) =>
+      pagination.current < pagination.pages ? pagination.current + 1 : undefined,
+    enabled: isAuthenticated,
+    refetchOnWindowFocus: true,
+    staleTime: 30 * 1000,
+  });
+
+  // A notification that arrives between two page loads pushes the rest down,
+  // so the same one can come back at the top of the next page.
+  const notifications = useMemo(() => {
+    const seen = new Map<string, AppNotification>();
+    query.data?.pages.forEach((page) =>
+      page.notifications.forEach((n) => seen.has(n._id) || seen.set(n._id, n)),
+    );
+    return [...seen.values()];
+  }, [query.data]);
+  const counts = query.data?.pages[0]?.pagination;
+
+  return {
+    notifications,
+    unreadCount: counts?.unreadCount ?? 0,
+    total: counts?.total ?? 0,
+    isLoading: query.isLoading,
+    /** Failed with nothing to show; a failed refresh keeps the old list. */
+    isError: query.isError && !query.data,
+    refetch: query.refetch,
+    hasMore: query.hasNextPage,
+    loadingMore: query.isFetchingNextPage,
+    loadMore: query.fetchNextPage,
+    ...useNotificationActions(),
   };
 }

@@ -247,7 +247,9 @@ const Ribbon: React.FC<{
             onFocus={() => setHover(p.id)}
             onBlur={() => setHover(null)}
             aria-label={`${p.label}, ${p.sub}`}
-            className="deck-focus absolute z-20 rounded-full"
+            // Each mark is its own stacking context, so the hovered one has to
+            // rise above its neighbours for its tooltip to clear them.
+            className={`deck-focus absolute rounded-full ${hover === p.id ? "z-40" : "z-20"}`}
             style={{
               left: `calc(${p.x}% - ${MARK / 2}px)`,
               bottom: 36 + p.row * (MARK + 6),
@@ -545,7 +547,7 @@ const MorningRibbon: React.FC<Props> = ({
               {Array.from({ length: 9 }, (_, i) => (
                 <span
                   key={i}
-                  className="deck-shimmer h-8 w-8 rounded-full bg-[var(--deck-well)]"
+                  className="deck-shimmer h-8 w-8 rounded-full bg-[var(--deck-bone)]"
                   style={{ marginLeft: `${(i * 37) % 60}px` }}
                 />
               ))}

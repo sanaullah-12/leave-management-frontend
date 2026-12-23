@@ -12,7 +12,6 @@ import {
   Card,
   CardHead,
   EmptyNote,
-  Shimmer,
 } from "../dashboard/deck/primitives";
 import { DECK_EASE } from "../dashboard/deck/motionKit";
 import {
@@ -21,6 +20,7 @@ import {
   withinRequestWindow,
 } from "../attendance/TimeChangeAction";
 import { clockText, daysLeftFor, dayText, minutesOf, span } from "./tcParts";
+import { LateDayCardsSkeleton } from "../skeletons/rows";
 
 /**
  * The employee's late days, ordered by what needs doing.
@@ -333,11 +333,7 @@ const FixList: React.FC<{
 
       <div className="mt-5">
         {loading ? (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {Array.from({ length: 4 }, (_, i) => (
-              <Shimmer key={i} className="h-44 w-full" />
-            ))}
-          </div>
+          <LateDayCardsSkeleton />
         ) : list.length === 0 ? (
           <EmptyNote
             icon={CheckBadgeIcon}

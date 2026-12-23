@@ -13,7 +13,6 @@ import {
   CardHead,
   EmptyNote,
   Face,
-  Shimmer,
 } from "../dashboard/deck/primitives";
 import { DECK_EASE } from "../dashboard/deck/motionKit";
 import { formatPlannedWindow } from "../workFromHome/sessionFormat";
@@ -27,6 +26,7 @@ import {
   plural,
   rangeLabel,
 } from "./wfhParts";
+import { HomeDayRowsSkeleton } from "../skeletons/rows";
 
 /**
  * Every request, as a timeline split at today: the days still to come above,
@@ -165,11 +165,7 @@ const RequestTimeline: React.FC<{
 
       <div className="mt-5">
         {loading ? (
-          <div className="space-y-2.5">
-            {Array.from({ length: 4 }, (_, i) => (
-              <Shimmer key={i} className="h-[76px] w-full" />
-            ))}
-          </div>
+          <HomeDayRowsSkeleton withNames={showEmployee} />
         ) : filtered.length === 0 ? (
           <EmptyNote
             icon={HomeIcon}
